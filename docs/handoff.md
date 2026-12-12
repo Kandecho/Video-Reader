@@ -8,7 +8,7 @@
 
 Reader、通用任务 reading_tasks、Scroll 保持三个职责域、两套 MCP。Reader 新进程有 25 个工具，Scroll 有 8 个工具。Codex 与 Claude Code 薄插件生成版本 0.6.0，DSH 与 MCPB 0.2.0。生成文件不自动更新宿主安装。旧宿主需要重新连接，源码安装升级时须重装 Python 包，确保包含 reading_tasks。
 
-12 月 12 日 [Ubuntu 与 macOS 首轮实测](https://github.com/Kandecho/Video-Reader/actions/runs/48919272819)通过。Antigravity CLI 1.5.27 的 Gemini 4 Neon 用原生 read_file 读取 MP4 和 WAV，顺序正确但片段计时发生越界。已在工具返回和操作说明中区分实际时长、片内偏移与原片时间。OpenCode 2.5.1 能解析独立测试配置，但本机 MCP 服务列表为空，暂不列为已验证宿主。
+12 月 12 日 [Ubuntu 与 macOS 首轮实测](https://github.com/Kandecho/Video-Reader/actions/runs/48919272819)通过。Antigravity CLI 1.5.27 的 Gemini 4 Neon 用原生 read_file 读取 MP4 和 WAV，顺序正确但片段计时发生越界。已在工具返回和操作说明中区分实际时长、片内偏移与原片时间。
 
 ## 11 月 18 日可移植运行与基础设施减负
 
