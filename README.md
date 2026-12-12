@@ -45,19 +45,20 @@ video-reader library search --query 回看
 
 要让助手读取视频，请看 [Windows 快速安装与接入](docs/getting-started.md) 或 [Python 安装与配置](docs/installation.md#用-python-启动核心)。媒体处理需要 FFmpeg 和 ffprobe，YouTube 还需 Node.js。平台权限、登录状态和来源可用性会影响获取。
 
-## 前台和后台能看到什么
+## 换个助手，怎样接着看？
 
-**前台**由你正在用的助手直接理解图片、声音和视频。实际能用哪些材料取决于模型和宿主。附件已经够用时，可以直接回答。例如，宿主打不开 AV1 原片时，可用 `video_media(mode="clip")` 生成 H.264 副本，再交给同一个助手看。字幕、转写和 OCR 按需取用。
+**Reader 让你找回上次的笔记，回到原片的同一时刻。** 它可以按需提供原片、片段、原声或截图。助手能直接看什么、听什么，取决于模型和接入方式。
 
-**独立任务与后台队列**目前只把文字和采样图片送给隔离的助手。它不会听到原声，也看不到连续动作。当前源码支持无音轨视频按图处理。有声视频缺少字幕时可能使用本地转写。音色、配乐或动作衔接等问题请交给前台核对。[执行边界](docs/tasks.md#独立执行宿主)
+- **核对配乐或动作**　把相关片段交给能接收声音或视频的助手。已有附件够用时可以直接看、直接听。遇到 AV1 解码问题，可用[媒体工具](docs/library.md#只取所需的媒体)生成 H.264 副本。
+- **整理字幕和画面**　[独立任务与后台队列](docs/tasks.md#独立执行宿主)使用文字和采样图片。你可以沿着笔记里的时间点回看原片，核对截图或字幕里看不出的细节。
 
-[DSH 接入与实测](docs/dsh.md#当前主分支的实际体验)　0.2.2-rc.1 的 MCP 通道能传图片，音频块会被提示为不支持。
+使用 DSH 的读者可查看[图片与音频接入实测](docs/dsh.md#当前主分支的实际体验)。
 
 **资料默认保存在本机。** Reader 不会在本地失败后自动切换到云端。部分助手读取本地文件时会上传媒体，请先确认允许分享的范围。取样可能遗漏短暂动作，字幕和识别文字也可能出错。
 
 ## For agents
 
-Use your own image, audio and video capabilities first. Answer directly when the available evidence suffices. No Reader workflow is required. Check permission before uploading media.
+Use your own image, audio and video capabilities first. Answer directly when the available evidence suffices. No Reader workflow is required. Claim only what you saw or heard through the current host. Check permission before uploading media.
 
 | Need | Smallest useful call |
 | --- | --- |
