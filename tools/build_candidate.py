@@ -8,13 +8,13 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = [
-    'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'LICENSE_REVIEW.md', 'RELEASE_NOTES.md',
+    'AGENTS.md', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'LICENSE_REVIEW.md', 'RELEASE_NOTES.md',
     'pyproject.toml', 'requirements-runtime-windows.txt', 'config.example.json',
     'bootstrap.ps1', 'run.ps1', 'scroll.ps1', 'tasks.ps1', 'launch.py', 'launch_mcp.py', 'launch_scroll.py', 'launch_tasks.py',
     'skill/SKILL.md', 'scroll-skill/SKILL.md',
     'docs/installation.md', 'docs/material-delivery.md', 'docs/material-reference.md', 'docs/reader-reference.md', 'docs/scroll-batch.md',
     'docs/tasks.md', 'docs/triage.md', 'docs/inbox-queue.md', 'docs/scroll-reference.md', 'docs/architecture.md',
-    'docs/workflow-contract.html', 'planning/roadmap-20261021-source.md',
+    'docs/workflow-contract.md', 'docs/library.md', 'planning/roadmap-20261021-source.md',
     'reading_tasks/catalog_view.html', 'tests/catalog_links.cjs',
     'CONTRIBUTING.md', 'examples/create_fixture.py',
     'tools/build_plugins.py', 'tools/build_candidate.py',

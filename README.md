@@ -1,33 +1,38 @@
 # Video Reader
 
-把 Bilibili、YouTube 和本地视频交给你正在用的 AI 助手阅读：整理内容、核对画面，或带着时间点继续追问。
+**GPT-6.3 Astra uses `video_read`.**
 
-Video Reader 提供字幕、语音和画面材料，通过 MCP 接入 Codex、Claude Code 和 DSH；理解和回答由助手完成。你可以直接贴链接提问，不必先生成笔记。
+**But every agent can be a *Video Reader*.**
 
-**[开始使用](docs/getting-started.md) · [下载整包](https://github.com/Kandecho/Video-Reader/releases/tag/mcpb-v0.1.0) · [文档](docs/README.md)**
+A local-first video library and toolkit for AI agents. Save results from any host, find them again, or request only the media you need.
 
-## 可以用来做什么
+把视频、时间点和成果留在本地，换个助手也能继续用。能直接读视频的助手可以只取原片，图文助手可以补看源帧，纯文字助手可以查字幕和已有观察。已经读完了？直接保存结果，不用重新处理。
 
-- **读懂一条视频**：“整理这条视频的主要观点和论据，标出值得回看的位置。”
-- **核对具体细节**：“06:12 的图和讲解一致吗？把相关画面拿出来看。”
-- **接着讨论或保存**：“继续上次没看完的部分，把引用的画面和原话一起导出。”
+**[下载 0.11.0](https://github.com/Kandecho/Video-Reader/releases/tag/v0.11.0) · [首次使用](docs/getting-started.md) · [资料库与工具](docs/library.md) · [完整文档](docs/README.md)**
 
-还可以按主题找 B 站视频、预览分镜，以及按需读取评论、回复和弹幕。长视频可以分次阅读，已取得的材料可继续使用。
+## 从任意一步开始
 
-整包还包含通用队列与历史，以及可选的 Scroll 个人工作流。Scroll 提供独立的 B 站组件登录、个人推荐、授权收件和投递。各项功能的发布范围及本地试用状态见[能力状态](docs/capabilities.md)。
+| 需求 | MCP 入口 |
+|---|---|
+| 留下一个链接，或把别处写好的成果存进来 | `video_library` 的 `register`、`save` |
+| 换个模型找回正文、时间点和关联原片 | `search`、`show`、`read`，查已缓存字幕用 `locate` |
+| 交给宿主原生视频工具 | `video_open(media_only=true)` 取本地路径，`video_media` 取兼容 MP4 或 WAV |
+| 只读字幕 | `video_open(text_only=true)`，需要时再转写 |
+| 核实画面和原话 | `video_read`、`video_frame`、`video_transcript`，支持声音的宿主可按区间取原声 |
 
-## 开始使用
+支持 Bilibili、YouTube 和本地文件。普通使用不需要 API Key、自动化任务或云端分析服务。可以只用 Python CLI，也可通过 MCP 接入已有助手。原生视频理解由宿主提供。
 
-当前发布版面向 **Windows x64、PowerShell 7 和 Python 3.12**。安装需要 uv、FFmpeg / ffprobe；读取 YouTube 时还需要 Node.js。uv 可按需准备 Python。
+## 快速试用
 
-下载并解压源码包，在解压后的目录打开 PowerShell 7，运行：
+在解压后的源码目录使用 Python 3.12，Windows 也可按[安装指南](docs/installation.md)一键生成薄插件。以下示例只操作本地资料库，不需要平台登录或下载视频。
 
-```powershell
-& './bootstrap.ps1'
-& './run.ps1' doctor
+```sh
+python -m pip install ".[mcp]"
+video-reader library save --source "BV1Eb411u7Fw?p=2" --author editor --text "第二部分需要回看" --start 12
+video-reader library search --query 回看
 ```
 
-然后按 [首次使用指南](docs/getting-started.md) 接入你的助手，贴一个视频链接并说明你想了解什么。安装不会自动下载语音模型；没有可用字幕的视频，需要另行 [配置本地转写](docs/installation.md#没有字幕时配置语音转写)。
+处理媒体需准备 FFmpeg 和 ffprobe。YouTube 下载还需要 Node.js。OCR、语音转写和个人自动化都可按需配置。[通用任务与历史](docs/tasks.md)和 [Scroll 个人工作流](docs/scroll-reference.md)继续独立使用。
 
 ## 先了解这些边界
 

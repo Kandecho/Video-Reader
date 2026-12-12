@@ -2,7 +2,7 @@
 
 本页供直接调用命令或工具时查阅。第一次安装和连接助手，请从[首次使用](getting-started.md)开始；模型、登录和文件位置见[安装与配置](installation.md)。完整导航见[文档首页](README.md)。
 
-当前核心为 0.10.0rc6，本地生成的宿主接入文件版本为 0.5.16（已发布为 0.5.5）。
+核心 0.11.0。独立保存和检索、媒体交接与原声、只取文字或原片的用法见[资料库与媒体工具](library.md)。
 
 ## 联网保护与临时退避（2026-11-12）
 
@@ -207,11 +207,11 @@ Python 包和已验证版本在 `requirements-runtime-windows.txt`：包含 MCP 
 
 CLI 与两个 MCP 在进程入口显式将标准输入、输出和错误流设为 UTF-8，复用同一个配置函数。不要依赖 `PYTHONIOENCODING`：当前 `-I` 启动会忽略 `PYTHON*` 环境变量。修复覆盖转写日志中的中文和连接号，避免宿主按 UTF-8 读取 GBK 后关闭日志管道。已运行的旧 MCP 需重连才能加载；不改变 Windows 全局编码。见 UTF-8 修复验收（本地证据：`validation/utf8-20261027/report.txt`）。
 
-`mcp-config.json` 含当前安装路径的启动配置，交给其他宿主接入即可。当前源码的 Reader MCP 提供 23 个工具，新增 `video_task_run`、`video_visual_observe` 两个带参数类型的启动入口，原 `video_tasks` 仍支持全部任务动作。目录、词法候选、storyboard 与历史笔记回查见[内容参考](content-index.md)。通用任务见[任务参考](tasks.md)。评论、楼中楼和弹幕分页见[材料参考](material-reference.md)。更新工具列表后，需要重启已连接的 MCP 进程。
+使用安装生成的 `.mcp.json` 或直接配置 `video-reader-mcp`。Reader MCP 提供 25 个工具，含 `video_library`、`video_media`，以及 `video_task_run`、`video_visual_observe` 两个带参数类型的启动入口，原 `video_tasks` 仍支持全部任务动作。目录、词法候选、storyboard 与历史笔记回查见[内容参考](content-index.md)。通用任务见[任务参考](tasks.md)。评论、楼中楼和弹幕分页见[材料参考](material-reference.md)。更新工具列表后，需要重启已连接的 MCP 进程。
 
-## Codex / Claude Code 薄插件 0.5.16
+## Codex / Claude Code 薄插件 0.6.0
 
-共享核心版本为 0.10.0rc6，本地生成适配器版本为 0.5.16（已发布资产仍为 0.5.5）。插件仅含清单、双 MCP 启动配置、两个分工明确的 Skill 和短说明，每端 5 文件。源码、`.venv`、Qwen 环境、模型、凭据和缓存仍在安装目录，不复制进插件。共用磁盘数据，不是共用单个内存进程；Qwen 仍错峰使用。
+共享核心版本为 0.11.0。插件仅含清单、双 MCP 启动配置、两个分工明确的 Skill 和短说明，每端 5 文件。源码、`.venv`、Qwen 环境、模型、凭据和缓存仍在安装目录，不复制进插件。共用磁盘数据，不是共用单个内存进程；Qwen 仍错峰使用。
 
 包名保留 `video-reader@video-reader-local`，包含 `video-reader` / `scroll-agent` 两个独立 MCP。两个 Skill 分别为 `$video-reader:video-read` 与 `$video-reader:scroll-agent`；自然语言也可自动路由。生成成功不表示某个宿主已经安装或启用；以宿主查询结果为准。更新后重新连接 MCP 才加载新的工具表，日推脚本不依赖这个会话。
 
@@ -283,7 +283,7 @@ Gemini 仅保留为可选入口。需要使用时，用户显式将本组件 `co
 
 ## 阅读流程说明
 
-身份：当前 0.10.0rc6 工作区 / 本地生成薄适配器 0.5.16 的操作参考。2026-10-29 已确认及时回答、关键疑点深入的体验，见 [决定](decisions.md)。下文说明现有工具机制；源码 Skill/MCP 与生成薄适配器已同步及时回答的行为；全片逐段校对不再是每次回答的前置条件。默认新时序 OCR 关闭，文字阅读只复用已有核验；temporal=true、verify=true 或 evidence 视图按需核查。不要把工具的校对保存能力等同于 Reader 会独立产出语义校对稿。
+身份：当前 0.11.0 工作区 / 本地生成薄适配器 0.6.0 的操作参考。2026-10-29 已确认及时回答、关键疑点深入的体验，见 [决定](decisions.md)。下文说明现有工具机制；源码 Skill/MCP 与生成薄适配器已同步及时回答的行为；全片逐段校对不再是每次回答的前置条件。默认新时序 OCR 关闭，文字阅读只复用已有核验；temporal=true、verify=true 或 evidence 视图按需核查。不要把工具的校对保存能力等同于 Reader 会独立产出语义校对稿。
 
 使用入口见 [README](../README.md)，现有操作步骤见 [阅读 Skill](../skill/SKILL.md)；历史计数和测试范围回到对应验收。
 

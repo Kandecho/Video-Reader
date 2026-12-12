@@ -1,14 +1,14 @@
-# Video Reader + Scroll Agent · DSH adapter 0.1.0
+# Video Reader + Scroll Agent · DSH adapter 0.2.0
 
-Connect the complete [Video Reader](https://github.com/Kandecho/Video-Reader) installation to DSH: video reading, shared queues/history and Scroll's personal Bilibili workflows. This small bundle starts the two existing MCP servers; the queue remains the independent `reading_tasks` module, exposed through Reader's `video_tasks`. It does not copy the core, models, credentials or cached media.
+Connect the complete [Video Reader](https://github.com/Kandecho/Video-Reader) installation to DSH: local video library, audio and MP4 clips, shared queues/history and Scroll's personal Bilibili workflows. This small bundle starts the two existing MCP servers; the queue remains the independent `reading_tasks` module, exposed through Reader's `video_tasks`. It does not copy the core, models, credentials or cached media.
 
 ## Install on Windows
 
-First [install the core](https://github.com/Kandecho/Video-Reader/blob/main/docs/getting-started.md) and pass `run.ps1 doctor`. Tested with core 0.10.0rc6 and DSH 0.2.2-rc.1. Set the existing installation directory in the same PowerShell session used to launch DSH:
+First [install the core](https://github.com/Kandecho/Video-Reader/blob/main/docs/getting-started.md) and pass `run.ps1 doctor`. For core 0.11.0 and DSH 0.2.2-rc.1. Set the existing installation directory in the same PowerShell session used to launch DSH:
 
 ```powershell
 $env:VIDEO_READER_ROOT = 'D:/tools/Video Reader'
-dsh plugin --profile web add 'https://github.com/Kandecho/Video-Reader/releases/download/dsh-video-reader%400.1.0/dsh-video-reader-0.1.0.tgz'
+dsh plugin --profile web add 'https://github.com/Kandecho/Video-Reader/releases/download/v0.11.0/dsh-video-reader-0.2.0.tgz'
 dsh web
 ```
 
@@ -22,7 +22,7 @@ Ask DSH to read a video and provide timestamped points, then ask about a frame. 
 
 Scroll can use a separately logged-in Bilibili account, its own homepage recommendations and authorized private messages with your main account. This has been used with real accounts; it is not a placeholder. [Capability status](https://github.com/Kandecho/Video-Reader/blob/main/docs/capabilities.md) distinguishes working features, ongoing trials and unfinished automation. Installing this adapter does not enable a schedule or authorize messaging. Receiving a link, queuing it, preparing material and actually finishing a reading are different states.
 
-The complete source download and this thin adapter are in the same [release](https://github.com/Kandecho/Video-Reader/releases/tag/dsh-video-reader%400.1.0). Core and adapter versions are separate. No npm publication or plugin-index listing is implied.
+The complete source download and this thin adapter are in the same [release](https://github.com/Kandecho/Video-Reader/releases/tag/v0.11.0). Core and adapter versions are separate. No npm publication or plugin-index listing is implied.
 
 ## Remove
 

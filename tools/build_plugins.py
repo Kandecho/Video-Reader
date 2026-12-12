@@ -14,10 +14,10 @@ from video_reader.reading_policy import READING_POLICY, common_reference
 from video_reader.common import configuration_path
 from reading_tasks.workflows import workflow_list
 
-VERSION = '0.5.16'
+VERSION = '0.6.0'
 MARKETPLACE = 'video-reader-local'
-CORE_NOTICE = ("Use Video Reader MCP tools when connected. Otherwise use the prototype's `run.ps1` CLI. "
-               "The prototype root is the parent directory of this `skill` directory.")
+CORE_NOTICE = ("Use Video Reader MCP tools when connected. For CLI access use `video-reader` or the installation's `run.ps1`. "
+               "The source root is the parent directory of this `skill` directory.")
 SCROLL_NOTICE = 'Use the Scroll Agent MCP for personal workflows. The shared installation is the parent of this skill directory.'
 ENTRY_MARKER = '<!-- GENERATED_WORKFLOW_ENTRY -->'
 
@@ -87,7 +87,7 @@ def build(root=ROOT, *, config=None):
     scroll_skill = scroll_source.replace(SCROLL_NOTICE,
         f'Use the Scroll Agent MCP for personal workflows. Shared installation: `{root.as_posix()}`. '
         f'CLI fallback: `{scroll_command} ...`{shell}. Never infer the core from the plugin cache.')
-    description = 'Video Reader is a reusable reading component; Scroll Agent adds personal feed, feedback and authorized delivery.'
+    description = 'Local video library, speech, frames and media clips for agents. Scroll adds optional personal workflows.'
     write(root / 'docs/workflow-contract.md', common_reference())
     summary = {'version': VERSION, 'marketplace': MARKETPLACE, 'core_root': str(root), 'hosts': {}}
     for host in ('codex', 'claude'):
@@ -102,7 +102,7 @@ def build(root=ROOT, *, config=None):
                     'author': {'name': 'Video Reader project'}}
         if host == 'codex':
             manifest.update(skills='./skills/', mcpServers='./.mcp.json',
-                interface={'displayName': 'Video Reader / Scroll Agent', 'shortDescription': '通用读片组件与个人选片工作流'})
+                interface={'displayName': 'Video Reader / Scroll Agent', 'shortDescription': '本地视频资料库、视听工具与可选个人工作流'})
         write(plugin / f'.{host}-plugin/plugin.json', manifest)
         scroll_server = {**server, 'args': ['-I', str(root / 'launch_scroll.py'), '--mcp']}
         write(plugin / '.mcp.json', {'mcpServers': {'video-reader': server, 'scroll-agent': scroll_server}})

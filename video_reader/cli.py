@@ -62,6 +62,35 @@ def parser():
     op = sub.add_parser("open", help="Open URL/BV/local file and return the first page of evidence")
     op.add_argument("source")
     op.add_argument("--subtitles")
+    op.add_argument('--text-only', action='store_true', help='Only existing speech and captions; no frames or new ASR')
+    op.add_argument('--media-only', action='store_true', help='Get local media without an initial read')
+    media = sub.add_parser('media', help='Original path, compatible MP4 or original-sound WAV')
+    media.add_argument('session')
+    media.add_argument('mode', choices=('original', 'audio', 'clip'))
+    media.add_argument('--range', nargs=2, action='append', metavar=('START','END'), dest='ranges')
+    library = sub.add_parser('library', help='Local video library, independent of the queue')
+    library.add_argument('action', choices=('register','save','search','show','read','archive','restore','locate','export'))
+    library.add_argument('--source')
+    library.add_argument('--related', action='append')
+    library.add_argument('--title')
+    library.add_argument('--video-id')
+    library.add_argument('--session-id')
+    library.add_argument('--frame-id')
+    library.add_argument('--segment-id')
+    library.add_argument('--destination')
+    library.add_argument('--entry-id')
+    library.add_argument('--query')
+    library.add_argument('--text')
+    library.add_argument('--text-file', help='Snapshot a UTF-8 document as searchable text')
+    library.add_argument('--artifact', action='append', dest='artifacts', help='Link a file by path and SHA-256')
+    library.add_argument('--kind')
+    library.add_argument('--author')
+    library.add_argument('--start')
+    library.add_argument('--end')
+    library.add_argument('--previous')
+    library.add_argument('--limit', type=int)
+    library.add_argument('--offset', type=int)
+    library.add_argument('--archived', action='store_true')
     op.add_argument('--task', help='The user question or reading purpose; host judges sufficient evidence')
     op.add_argument('--strategy', choices=('adaptive', 'uniform', 'scene', 'dense'), default='adaptive')
     op.add_argument('--include-danmaku', action='store_true')
@@ -179,10 +208,10 @@ def parser():
     job = sub.add_parser('job', help='Shared Reader jobs: query without waiting for the media lock')
     job.add_argument('action', choices=('start', 'status', 'result', 'list'))
     job.add_argument('job_id', nargs='?')
-    job.add_argument('--operation', choices=('open', 'read', 'transcript', 'continue_read', 'content', 'consume_task'))
+    job.add_argument('--operation', choices=('open', 'read', 'transcript', 'continue_read', 'content', 'media', 'consume_task'))
     job.add_argument('--payload', help='JSON parameters file for start; material data, never executable code')
     job.add_argument('--wait', type=float, default=0, dest='wait_seconds')
-    for command_parser in (op, read, tr):
+    for command_parser in (op, read, tr, media):
         command_parser.add_argument('--wait', type=float, default=1, dest='wait_seconds', help='Wait 0..30 seconds, then return shared job state')
     return p
 
@@ -192,8 +221,10 @@ def doctor(reader):
     from pathlib import Path
     import shutil
     from . import speech, vision
+    from .library import Library
+    from . import __version__
     speech_status = speech.status(reader.config)
-    return {"python": sys.version.split()[0], "ffmpeg": shutil.which("ffmpeg"), "ffprobe": shutil.which("ffprobe"),
+    return {"version": __version__, "library": str(Library(reader).path), "python": sys.version.split()[0], "ffmpeg": shutil.which("ffmpeg"), "ffprobe": shutil.which("ffprobe"),
             "python_executable": sys.executable, "python_base": sys.base_prefix,
             "yt_dlp_module": str(importlib.util.find_spec("yt_dlp").origin) if importlib.util.find_spec("yt_dlp") else None,
             "node": shutil.which("node"), "default_reader": reader.config["default_reader"],
@@ -225,11 +256,22 @@ def main():
         elif args.command == "login":
             from .bilibili_auth import login_action
             result = login_action(reader.config, args.action, args.login_id, args.wait_seconds)
-        elif args.command in ('open', 'read', 'transcript', 'content'):
+        elif args.command == 'library':
+            options = {k:v for k,v in vars(args).items() if k not in ('action','command','config','text_file') and v is not None}
+            if args.action == 'export' and not args.destination:
+                raise ReaderError('Export needs --destination for a new JSON file')
+            if args.text_file:
+                if args.text is not None or args.action != 'save':
+                    raise ReaderError('Use --text-file with save instead of --text')
+                options['text'] = Path(args.text_file).read_text(encoding='utf-8-sig')
+            result = reader.library(args.action, **options)
+        elif args.command in ('open', 'read', 'transcript', 'content', 'media'):
             options = vars(args).copy()
             operation = options.pop('command')
             options.pop('config')
             wait_seconds = options.pop('wait_seconds')
+            if operation == 'media' and options['ranges']:
+                options['ranges'] = [{'start': start, 'end': end} for start, end in options['ranges']]
             if operation == 'read' and options.get('timestamps'):
                 options['timestamps'] = options['timestamps'].split(',')
             if operation == 'transcript':

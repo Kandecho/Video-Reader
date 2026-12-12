@@ -6,6 +6,7 @@
 
 | 需要 | 文档 |
 |---|---|
+| 保存外部成果、跨片查找、只取原片、音频及兼容片段 | [资料库与媒体工具](library.md) |
 | 安装依赖、配置模型、平台登录、调整目录 | [安装与配置](installation.md) |
 | 查命令或工具参数、跟进长任务 | [CLI 与 MCP 参考](reader-reference.md) |
 | 在 DSH 中安装 Reader + Scroll 整包薄适配 | [DSH 接入](dsh.md) |

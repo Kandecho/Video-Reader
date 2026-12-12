@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-video-reader"
-version = "0.10.0rc6"
-description = "Video as readable source material for multimodal agents"
+version = "0.11.0"
+description = "Local video library and media tools for AI agents"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "licenses/upstream/watch-MIT.txt"]
@@ -25,6 +25,8 @@ scroll-agent = "scroll_agent.cli:main"
 scroll-agent-mcp = "scroll_agent.mcp_server:main"
 
 [tool.setuptools.packages.find]
+# Exclude unrelated runtime data and caches from package discovery.
+namespaces = false
 include = ["video_reader*", "scroll_agent*", "reading_tasks*"]
 
 [tool.setuptools.package-data]

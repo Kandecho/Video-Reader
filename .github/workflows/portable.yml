@@ -1,0 +1,37 @@
+name: Portable Reader
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  installed:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install media tools
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y ffmpeg
+          elif ! command -v ffmpeg >/dev/null; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
+          fi
+          ffmpeg -version
+      - name: Install a clean candidate and exercise it outside the checkout
+        run: |
+          python tools/build_candidate.py "$RUNNER_TEMP/source"
+          python -m pip install "$RUNNER_TEMP/source[mcp]"
+          cd "$RUNNER_TEMP"
+          export VIDEO_READER_HOME="$RUNNER_TEMP/Reader 数据"
+          video-reader doctor
+          python -I -m unittest discover -s source/tests -p 'test_library.py' -v
+          python -I -m unittest discover -s source/tests -p 'test_portable_runtime.py' -v

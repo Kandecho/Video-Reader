@@ -1,41 +1,24 @@
-# Video Reader 0.10.0rc6
+# Video Reader 0.11.0
 
-Windows 源码预发布版，薄适配器 0.5.5。原创代码采用 MIT，第三方代码、依赖与模型保留各自许可。本版不捆绑解释器、FFmpeg、Node、模型、虚拟环境、账号或用户材料。
+**GPT-6.3 Astra uses `video_read`. But every agent can be a *Video Reader*.**
 
-## 本版变化
+Save an observation from a native video tool. Find it from a different agent. Request a clip, a frame, the original audio or just the transcript when you need another look.
 
-### 2026-11-04：DSH 整包接入 0.1.0
+## 从任何一步接入
 
-[本次发布](https://github.com/Kandecho/Video-Reader/releases/tag/dsh-video-reader%400.1.0)同时提供当前整包源码与 DSH tgz 薄适配。核心仍为 0.10.0rc6，Codex/Claude 适配器仍为 0.5.5；DSH 适配器独立使用 SemVer 0.1.0，原 v0.10.0rc6 发布资产不覆盖。
+- **只存结果**　用 `video_library` 或 `video-reader library` 直接登记来源、正文、作者和时间。可关联多条视频、回查旧稿、归档、导出。无需先下载或创建任务。
+- **换助手继续**　用同一配置搜索成果和本地字幕，按时间、画面或语音段回看。区分作者提供的时间和材料自身的时间。正文存入本地 SQLite，外部附件以路径和哈希引用。
+- **按能力取材**　`video_open` 支持只取原片和只读已有文字。`video_media` 可提取 H.264 片段、WAV 和短音频块。图文模型仍可逐帧核对。宿主决定如何理解材料，Reader 不自动调用云模型。
+- **继续使用原有工作流**　保留任务历史、校对和 Scroll。此次更新不会启动调度、收件或投递。修复同一时间内目录手动编辑可能遮盖较新成果的问题。
 
-整包包含 Reader、独立通用队列/历史及 Scroll。DSH 连接两个 MCP，共用现有安装，安装不会自动启用调度或投递。已完成真实 tgz 安装、两个命名空间调用、队列/Scroll 状态和原生图像读取；详见 [DSH 指南](docs/dsh.md)。Scroll 的独立 B 站账号与授权私信已有真实使用，持续自动化等边界见[能力状态](docs/capabilities.md)。web/desktop GUI、其它系统和模型路由不在本批新增验收内。
+## 安装与升级
 
-### 核心 rc6
+下载 **video-reader-0.11.0-source.zip**，按[首次使用](https://github.com/Kandecho/Video-Reader/blob/v0.11.0/docs/getting-started.md)安装。Python 3.12 用户也可在解压目录运行 `python -m pip install ".[mcp]"`。处理媒体需要 FFmpeg 和 ffprobe。仅使用资料库可从[示例](https://github.com/Kandecho/Video-Reader/blob/v0.11.0/docs/library.md)开始。
 
-- Reader、通用任务和 Scroll 分域：通用队列、任务历史、分流、批读与结果归 reading_tasks；私信 Inbox、原消息历史与个人投递归 Scroll。新增独立任务 CLI 和 Reader video_tasks，保留原兼容入口。
-- 共享 Reader job 提供短等待、阶段、进展、心跳和结果接续。Scroll 单轮有持久状态、检查点和显式留档恢复；不自动补发。
-- 默认阅读复用已有核验，新的深层 OCR 按需请求；精确补帧使用独立锁与记录，减少等待长会话处理的耦合。
-- 短链通过受控平台解析；获取的瞬时超时 / 断连只作一次有界恢复。坏预览缓存、可疑识别原文和未定位文本保留明确状态。
-- 两套宿主 Skill 与 MCP 同步及时回答、关键疑点深入及原文保全契约。已有语义校对可复用，独立首次语义初校未实现。
-- 发布 README、MIT 元数据、第三方声明和源码候选入口统一；安装脚本从实际路径生成薄适配器。
+Windows 的 DSH 和两个 MCPB 薄包版本为 0.2.0，均需先安装核心。Codex 和 Claude Code 的薄插件由源码生成，版本 0.6.0。保留原配置、登录、资料库、模型和材料，在新目录安装、复验、再切换宿主。重新生成适配器并重连 MCP。回退时恢复原安装路径和配置。凭据、私人材料和模型权重均不随包发布。
 
-## 支持与验收范围
+## 实测范围
 
-本版面向 Windows x64、Python 3.12 和 PowerShell 7。FFmpeg / ffprobe 为共享依赖；YouTube 下载另需 Node。Python 元数据的最低版本为 3.11，其他系统与 Python 组合未经本版安装验收，不额外承诺。
+Windows 通过合成视频验证原生音画读取、CLI 保存，以及 Codex CLI 和 DeepSeek DSH 通过 MCP 跨模型查回。宿主须能访问所交付的路径，发送到外部模型前请确认授权。原生音频块的接收能力依宿主而异。未运行 Claude Code，未验证第三方安装界面。
 
-干净隔离目录是首版安装验收方式，不声称已在另一台机器或其他操作系统通过。两套适配器的生成、同一核心绑定及真实 stdio MCP 调用单独验证；协议调用通过不等同于所有宿主模型都完成了视频理解验收。
-
-公开合成样本用于验证安装、双语无损分页、精确画面冲突、跨进程续读及便携导出。历史 Bilibili / YouTube 和可选 ASR 实测继续保留日期与适用范围；本版不重复登录续期、私信发送或既有日推。
-
-## 已知限制
-
-- 宿主负责语义校对与理解；处理、交付和准确性不能互相替代。
-- Qwen 强制中文的退化与后处理问题仍未修复，不能据空结果判断整片无人声。可选 Qwen 环境与 CUDA 的基础探测也不等于 GPU 可运行证明。
-- 取样不保证捕捉每个短暂动作；连续事件和用途相关选图仍需宿主局部补看。
-- 评论末页条数与平台计数可能不一致；保持 partial，不承诺隐藏、删除或历史全量。
-- YouTube Cookie 是用户导出的短期输入，长期登录维持未提供。
-- 已连接的 MCP 进程需要重新连接加载新工具。默认本地、无自动云端回退；无新后台消费者、轮询或调度。
-
-## 安装与回退
-
-下载本版本源码包，按 [README](README.md) 和 [安装说明](docs/installation.md) 创建独立环境；模型与账号另配。不要覆盖原有数据目录。更新后重新生成适配器，切换宿主路径；回退时恢复此前核心与配置路径，保留原缓存、审阅与账号。
+[安装与平台说明](https://github.com/Kandecho/Video-Reader/blob/v0.11.0/docs/installation.md) · [11 月预发布说明](https://github.com/Kandecho/Video-Reader/blob/65c864c/RELEASE_NOTES.md)

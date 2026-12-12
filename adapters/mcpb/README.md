@@ -2,7 +2,7 @@
 
 Two Windows MCPB adapters connect to the same prepared Video Reader installation:
 
-- `video-reader`: video materials, transcripts, frames, comments, and the independent task queue/history.
+- `video-reader`: local video library, native media handoff, audio clips, transcripts, frames, comments, and the independent task queue/history.
 - `scroll-agent`: a separate Bilibili account, personal feed, inbox, feedback and explicitly authorized delivery. Account workflows have real usage; scheduling and continued background consumption remain limited or under trial.
 
 Prepare the Windows core first using [installation](https://github.com/Kandecho/Video-Reader/blob/main/docs/installation.md), including its `.venv/Scripts/python.exe` and `config.json`. These small bundles do not install Python, FFmpeg, models or accounts. The full project, including both adapters, is released together. See [capability status](https://github.com/Kandecho/Video-Reader/blob/main/docs/capabilities.md).

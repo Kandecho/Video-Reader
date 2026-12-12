@@ -221,7 +221,7 @@ def metadata_info(command, profile):
                 **({'network_guard': network_guard} if network_guard else {})}) from error
 
 
-def acquire(source, directory, profile):
+def acquire(source, directory, profile, *, media_only=False, existing=None):
     directory.mkdir(parents=True, exist_ok=True)
     warnings = []
     def platform_json(url, cookie_path=None, *, fresh=False):
@@ -265,28 +265,39 @@ def acquire(source, directory, profile):
         acquisition_diagnostics['part_identity_rechecked'] = True
     # Signed download URLs are only in this private cache, never returned to the host agent.
     info_path = directory / "download.info.json"
-    write_json(info_path, info)
-    record = directory / "download-path.jsonl"
-    record.unlink(missing_ok=True)
-    height = profile.get("height", 720)
-    if bili and height is None:
-        format_selector = 'bv*+ba/b'
-    else:
-        height = int(height)
-        format_selector = f'bv*[height<={height}]+ba/b[height<={height}]/b'
-    # Bilibili CDN nodes can reject missing or open-ended Range headers.
-    media_options = ['--http-chunk-size', '2M'] if bili else []
     from .jobs import report
-    report('downloading_media')
-    network_run([*base, *media_options, "--load-info-json", str(info_path), "-f", format_selector,
-         "--merge-output-format", "mp4", "--no-write-subs", "--no-write-auto-subs", "--no-write-info-json",
-         "--print-to-file", "after_move:%(filepath)j", str(record).replace("%", "%%")], profile, timeout=1800)
-    lines = record.read_text(encoding="utf-8").splitlines()
-    if len(lines) != 1:
-        raise ReaderError("Downloader did not return exactly one media file")
-    media = Path(json.loads(lines[0])).resolve()
-    if not media.is_relative_to(directory.resolve()) or not media.is_file() or media.stat().st_size == 0:
-        raise ReaderError("Downloader returned an invalid media file")
+    if existing:
+        if bili and bili['cid'] != existing['platform_metadata']['cid']:
+            raise ReaderError('Bilibili part changed since media acquisition; refusing mismatched captions')
+        media = Path(existing['media_path'])
+        write_json(info_path, info)
+    else:
+        write_json(info_path, info)
+        record = directory / "download-path.jsonl"
+        record.unlink(missing_ok=True)
+        height = profile.get("height", 720)
+        if bili and height is None:
+            format_selector = 'bv*+ba/b'
+        else:
+            height = int(height)
+            format_selector = f'bv*[height<={height}]+ba/b[height<={height}]/b'
+        # Bilibili CDN nodes can reject missing or open-ended Range headers.
+        media_options = ['--http-chunk-size', '2M'] if bili else []
+        report('downloading_media')
+        network_run([*base, *media_options, "--load-info-json", str(info_path), "-f", format_selector,
+             "--merge-output-format", "mp4", "--no-write-subs", "--no-write-auto-subs", "--no-write-info-json",
+             "--print-to-file", "after_move:%(filepath)j", str(record).replace("%", "%%")], profile, timeout=1800)
+        lines = record.read_text(encoding="utf-8").splitlines()
+        if len(lines) != 1:
+            raise ReaderError("Downloader did not return exactly one media file")
+        media = Path(json.loads(lines[0])).resolve()
+        if not media.is_relative_to(directory.resolve()) or not media.is_file() or media.stat().st_size == 0:
+            raise ReaderError("Downloader returned an invalid media file")
+    if media_only and not source.get("subtitle_path"):
+        return {"media_path": str(media), "subtitle_path": None, "caption_track": None,
+                "title": bili.get("title") or info.get("title"), "platform_metadata": bili,
+                "warnings": warnings, "subtitle_status": "deferred",
+                "acquisition_diagnostics": acquisition_diagnostics}
     subtitle = source.get("subtitle_path")
     track = None
     subtitle_status = "unknown"

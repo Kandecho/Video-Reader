@@ -15,7 +15,7 @@ def _observe_visual(reader, session, index_id, request, frames, prior_observatio
 
 
 TASK_OPERATIONS = {'consume_task': _consume_task, 'observe_visual': _observe_visual}
-OPERATIONS = {'open', 'read', 'transcript', 'continue_read', 'content'} | TASK_OPERATIONS.keys()
+OPERATIONS = {'open', 'read', 'transcript', 'continue_read', 'content', 'media'} | TASK_OPERATIONS.keys()
 
 
 def operation_handler(reader, operation):

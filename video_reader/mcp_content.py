@@ -1,9 +1,12 @@
 """Shared MCP evidence rendering without importing either server."""
 import base64
+import hashlib
 import json
 from pathlib import Path
 
-from mcp.types import ImageContent, TextContent
+from mcp.types import AudioContent, ImageContent, TextContent
+
+from .common import ReaderError
 
 
 def pack(result):
@@ -12,6 +15,13 @@ def pack(result):
         for item in result.get('items', []):
             _images(item, blocks)
         return blocks
+    if result.get('inline_audio') and result.get('mode') == 'audio':
+        for item in result['clips']:
+            raw = Path(item['path']).read_bytes()
+            if hashlib.sha256(raw).hexdigest() != item['sha256']:
+                raise ReaderError('Audio changed since extraction. Request a new media job.')
+            blocks.append(TextContent(type='text', text=f"Source audio {item['source_start']}–{item['source_end']}s"))
+            blocks.append(AudioContent(type='audio', mimeType='audio/wav', data=base64.b64encode(raw).decode('ascii')))
     _images(result, blocks)
     return blocks
 

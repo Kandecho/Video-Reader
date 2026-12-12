@@ -41,7 +41,8 @@
 | 历史配方试验 | [历史索引](history-index.md)、[决定及局限](decisions.md) | 查各轮差异及证据范围，私有试验原件只留本机 |
 | Reader 操作 | [reader-reference](reader-reference.md)、[阅读 Skill](../skill/SKILL.md) | 查工具、按疑点深入与校对提交；已同步及时回答，不把全片逐段校对作为每次答复前置 |
 | 联网保护与有期限退避 | [当前规则](reader-reference.md#联网保护与临时退避2026-11-12)、[验证](../validation/network-protection-20261112/README.md) | 默认不设日硬截断；共享统计/节流、请求重复/连续故障退避、平台暂停及原run等待恢复 |
-| 安装与当前发布 | [installation](installation.md)、[本批验收](../validation/release-20261104/report-source.md) | 查 MIT、公共依赖、干净安装、代表任务与本版发布事实；旧候选记录保留历史范围 |
+| 安装与当前发布 | [installation](installation.md)、[本版说明](../RELEASE_NOTES.md)、[11 月历史验收](../validation/release-20261104/report-source.md) | 查 MIT、公共依赖、干净安装、代表任务与本版发布事实；旧候选记录保留历史范围 |
+| 资料库和宿主媒体交接 | [资料库与媒体工具](library.md) | 直接保存、多片关联、按模态消费、回查和归档 |
 | 材料、游标和导出 | [material-delivery](material-delivery.md) | 修改/接续分页、来源、修订或完整交付 |
 | 列表与分镜预览 | [material-reference](material-reference.md) | 查 UID/作品分页、轻量/密集与批量预览 |
 | Scroll 普通工作流与批量 | [scroll-reference](scroll-reference.md)、[scroll-batch](scroll-batch.md)、[Scroll Skill](../scroll-skill/SKILL.md) | 个人选片、记忆、显式多片队列；不将推荐流程塞回 Reader |
@@ -51,7 +52,7 @@
 | 后台收件与消费 | [操作与参数](background-consumption.md)、[阶段 6 验证](../validation/stage6-background-20261106/report-source.md) | 查 09–23 点、独立入队 60 分钟 / 队列与临时重试 5 分钟、每日 3 条、资源等待与检查点；不与 20:00 日推混用 |
 | 首页首条日试用 | [daily-trial](daily-trial.md) | 查既有 20:00 Windows 任务、依赖及运行快照；实时状态另查 status |
 | YouTube Cookie | [安装与平台登录](installation.md#平台登录)、[平台参考](reader-reference.md#平台配置与云端选项) | 查配置方式、失效替换及长期维持缺口；私有位置保留本地，不把历史检查当当前登录证明 |
-| 双宿主薄插件 | [插件参考](reader-reference.md#codex--claude-code-薄插件-0516) | 查共享核心、生成与安装；本地生成适配器0.5.16修复显式共同主题加载，实际安装与当前进程重载分别确认 |
+| 双宿主薄插件 | [插件参考](reader-reference.md#codex--claude-code-薄插件-060) | 查共享核心、生成与安装；适配器 0.6.0，实际安装与当前进程重载分别确认 |
 | 许可与第三方来源 | [LICENSE_REVIEW](../LICENSE_REVIEW.md)、[THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md) | 改依赖、整理源码候选或准备公开 |
 
 本轮诊断修复： [rc6 实施与真实复验](../validation/diagnosis-repairs-20261031/report-source.md)。

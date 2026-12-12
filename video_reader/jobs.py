@@ -150,7 +150,7 @@ class Jobs:
 
     def start(self, operation, parameters, wait_seconds=1):
         if operation not in OPERATIONS or not isinstance(parameters, dict):
-            raise ReaderError('Jobs support open/read/transcript/continue_read/content/consume_task/observe_visual with a parameters object')
+            raise ReaderError('Jobs support open/read/transcript/continue_read/content/media/consume_task/observe_visual with a parameters object')
         parameters = dict(parameters)
         if 'session_id' in parameters:
             if 'session' in parameters:
@@ -166,7 +166,7 @@ class Jobs:
         if parameters.get('speech_profile') is None:
             parameters.pop('speech_profile', None)
         source_identity = None
-        if operation in ('read','transcript','continue_read'):
+        if operation in ('read','transcript','continue_read','media'):
             self.reader.directory(parameters['session'])
         elif operation == 'open':
             from .sources import resolve
@@ -236,6 +236,9 @@ class Jobs:
             time.sleep(min(.1, max(0, until-time.monotonic())))
         if state['status'] == 'completed':
             result = read_json(self.root / (job_id + '.result.json'))
+            # Media paths and audio can be requested long after the worker exited.
+            if state['operation'] == 'media' or (state['operation'] == 'open' and result.get('mode') == 'original'):
+                self.reader.owned_media(result['session_id'])
             return {**result, 'job': state}
         return state
 

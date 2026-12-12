@@ -4,13 +4,9 @@
 
 ## 当前源码与已发布版本
 
-12 月 12 日核对远端 main 为 65c864c，11 月 4 日三个预发布标签的资产保持原样。工作区已有可移植运行、任务配方 v5、缓存和画质改进。资料库方向的验收场景见[路线 A](../planning/roadmap-20261021-source.md#a-本轮目标)。以下为此前记录。
+12 月 12 日在 05fbaff 整理基线上推进 0.11.0。原 11 月 4 日预发布资产保留。新版本、可下载的适配器和实测范围见[发布说明](../RELEASE_NOTES.md)。[资料库与媒体工具](library.md)可分别使用，不要求先建任务、转写或生成笔记。
 
-核心元数据仍为 0.10.0rc6。11 月 29 日本机核对 Codex／Claude 薄适配器清单均为 0.5.16。11 月 4 日公开源码及 0.5.5 适配器资产的范围见[发布说明](../RELEASE_NOTES.md)。
-
-Reader、通用任务 reading_tasks、Scroll 保持三个职责域、两套 MCP。当前源码的新 Reader 进程有 23 个工具，Scroll 有 8 个工具。
-
-11 月 29 日在 Windows / Python 3.12 运行 654 项回归，653 项通过，Linux pidfd 测试按平台跳过。Reader / Scroll 新 stdio 进程在隔离配置中通过本地字幕分页、源帧、导出和状态查询。源码候选补入路线源稿和 DSH 收录证据，随后两项分发回归及四处主入口链接通过。
+Reader、通用任务 reading_tasks、Scroll 保持三个职责域、两套 MCP。Reader 新进程有 25 个工具，Scroll 有 8 个工具。Codex 与 Claude Code 薄插件生成版本 0.6.0，DSH 与 MCPB 0.2.0。生成文件不自动更新宿主安装。旧宿主需要重新连接，源码安装升级时须重装 Python 包，确保包含 reading_tasks。
 
 ## 11 月 18 日可移植运行与基础设施减负
 
@@ -24,7 +20,7 @@ Windows 全量回归执行 651 项，650 项通过，1 项原生 Linux 测试按
 
 ## 继续维护时的入口
 
-- 改核心、工具或适配器时，从[贡献与复现](../CONTRIBUTING.md)进入测试和源码候选。新 stdio 进程通过后，按[插件参考](reader-reference.md#codex--claude-code-薄插件-0516)核对安装、生成文件和宿主重连。
+- 改核心、工具或适配器时，从[贡献与复现](../CONTRIBUTING.md)进入测试和源码候选。新 stdio 进程通过后，按[插件参考](reader-reference.md#codex--claude-code-薄插件-060)核对安装、生成文件和宿主重连。
 - 接续个人工作流时，先查[日推试用](daily-trial.md)或[后台收件与阅读](background-consumption.md)的现行状态，再用 [任务参考](tasks.md)定位原任务、run 和成果。
 - 11 月 16–18 日的回归、方法实验、输入审计及基础设施审查可在完整仓库从[历史索引](history-index.md#2026-11-16-至-11-18-开发证据)回查。
 

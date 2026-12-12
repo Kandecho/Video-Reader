@@ -1,15 +1,19 @@
 ---
 name: video-read
-description: Discover, shortlist and read videos as a general reusable component. Use for video topics, URLs, Bilibili BV IDs, comments, thread replies, danmaku or local videos. Returns timestamped images, speech and audience discussion; personal feed, memory and delivery belong to Scroll Agent.
+description: Save, find and reuse video notes, acquire originals or extract audio and video clips. Discover and read videos. Use for video topics, URLs, Bilibili BV IDs, comments, thread replies, danmaku or local videos. Returns timestamped images, speech and audience discussion; personal feed, memory and delivery belong to Scroll Agent.
 ---
 
 # Video reading
 
-Use Video Reader MCP tools when connected. Otherwise use the prototype's `run.ps1` CLI. The prototype root is the parent directory of this `skill` directory.
+Use Video Reader MCP tools when connected. For CLI access use `video-reader` or the installation's `run.ps1`. The source root is the parent directory of this `skill` directory.
 
-## Load the applicable guide
+## Choose the smallest useful operation
 
-Use `video_tasks(action="workflow-show", item_id=ID)` for the current task guide. CLI: `tasks.ps1 workflow-show ID`. If reading this source directly, `workflow-list` exposes the common guides and scene IDs; ordinary reading can start with `common`.
+Use `video_library` to save an existing answer with its source and author, or search earlier material. Use `video_open(media_only=true)` only for acquisition and `video_media` for clips or original sound. Native video tools may upload a local path. Check authorization before handoff. Use `video_open(text_only=true)` for speech without images. Request inline audio only if the host passes audio blocks. Missing audio blocks do not establish silence. See `docs/library.md`.
+
+## Guides for reading tasks
+
+For reading and analysis, use `video_tasks(action="workflow-show", item_id=ID)` for the current task guide. CLI: `tasks.ps1 workflow-show ID`. If reading this source directly, `workflow-list` exposes the common guides and scene IDs; ordinary reading can start with `common`.
 
 The entry and short index below are generated from the shared core. They contain routing only; load the guide and operational reference needed for the task.
 

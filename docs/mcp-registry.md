@@ -4,13 +4,15 @@ Video Reader 与 Scroll 通过同一项目的两个 MCPB 接入包发布，共�
 
 ## 安装前提
 
-先按[安装参考](installation.md)准备核心，完成 `.venv/Scripts/python.exe`、`config.json` 和所需公共依赖。包本身不安装模型、运行环境或账号。核心仍为 0.10.0rc6，MCPB 接入包版本为 0.1.0，版本分别维护。
+先按[安装参考](installation.md)准备核心，完成 `.venv/Scripts/python.exe`、`config.json` 和所需公共依赖。包本身不安装模型、运行环境或账号。核心 0.11.0，MCPB 接入包版本为 0.2.0，版本分别维护。
 
-从 [mcpb-v0.1.0 Release](https://github.com/Kandecho/Video-Reader/releases/tag/mcpb-v0.1.0)取得 `video-reader-0.1.0.mcpb`、`scroll-agent-0.1.0.mcpb`，在支持 MCPB 的宿主安装所需服务，选择同一核心目录。可选配置文件留空时使用核心下的 `config.json`；另选配置文件时，两包选同一份才能共享状态。完整源码也随同一 Release 提供，包含 Reader、reading_tasks 和 Scroll。
+从 [v0.11.0 Release](https://github.com/Kandecho/Video-Reader/releases/tag/v0.11.0)取得 `video-reader-0.2.0.mcpb`、`scroll-agent-0.2.0.mcpb`，在支持 MCPB 的宿主安装所需服务，选择同一核心目录。可选配置文件留空时使用核心下的 `config.json`；另选配置文件时，两包选同一份才能共享状态。完整源码也随同一 Release 提供，包含 Reader、reading_tasks 和 Scroll。
 
-本机通过官方 MCPB 清单校验及解包配置的真实 stdio 调用，包含中文/空格路径、本地视频、字幕分页、队列和 Scroll 离线状态。宿主的 MCPB 安装 UI 尚未验收；不支持 MCPB 的宿主可沿用[现有接入方式](getting-started.md)。安装不会自动同步 Inbox、发送或新增调度。
+此前 0.1.0 通过官方 MCPB 清单校验及解包配置的真实 stdio 调用，包含中文/空格路径、本地视频、字幕分页、队列和 Scroll 离线状态。宿主的 MCPB 安装 UI 尚未验收；不支持 MCPB 的宿主可沿用[现有接入方式](getting-started.md)。安装不会自动同步 Inbox、发送或新增调度。
 
 ## 登记在哪里，如何查询
+
+GitHub 新包与注册表发布分开。以下是 0.1.0 的历史登记，获取 0.2.0 请使用上述 Release。
 
 官方入口是 [MCP Registry](https://registry.modelcontextprotocol.io/)，服务名称为 `io.github.Kandecho/video-reader` 和 `io.github.Kandecho/scroll-agent`。2026-11-04 两个 0.1.0 已发布，公开 API 按发布者检索返回两条，精确 latest 查询均为 active、isLatest=true，包地址和摘要与本地清单一致。网页可按服务名称搜索 `Kandecho`、`video-reader` 或 `scroll-agent`。API 的名称查询是大小写不敏感的子串匹配，检索词至少三个字符；它不是按自然语言理解能力的语义搜索。[官方 API 说明](https://github.com/modelcontextprotocol/registry/blob/main/docs/reference/api/official-registry-api.md)。
 

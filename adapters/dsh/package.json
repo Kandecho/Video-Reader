@@ -1,7 +1,7 @@
 {
   "name": "dsh-video-reader",
-  "version": "0.1.0",
-  "description": "Video Reader + Scroll Agent for DSH: timestamped video reading, independent Bilibili account workflows, inbox, queues and history via one shared local installation.",
+  "version": "0.2.0",
+  "description": "Video Reader + Scroll Agent for DSH: a local video library, native media handoff, timestamped video reading, independent Bilibili account workflows, inbox, queues and history via one shared local installation.",
   "type": "module",
   "license": "MIT",
   "author": "Kandecho",

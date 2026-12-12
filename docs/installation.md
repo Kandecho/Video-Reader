@@ -2,7 +2,7 @@
 
 第一次使用，请先看 [首次使用指南](getting-started.md)。本页供需要配置模型、平台登录、文件位置或迁移安装的用户查阅。更多入口见 [文档首页](README.md)。
 
-已发布整包为 0.10.0rc6，其中 Codex / Claude Code 接入文件为 0.5.5。本地生成的适配器与核心入口见 [CLI 与 MCP 参考](reader-reference.md)。已测基础环境为 Windows x64、Python 3.12 和 PowerShell 7；其他系统和 Python 组合尚未完成安装验收。项目原创代码为 MIT，第三方许可分别保留。
+核心 0.11.0，Codex / Claude Code 薄适配器 0.6.0。Windows 用下面的脚本，Linux 和 macOS 见[Python 安装](#用-python-启动核心)。各平台验收范围见[发布说明](../RELEASE_NOTES.md)。
 
 ## 基础安装与依赖
 
@@ -39,7 +39,7 @@ export VIDEO_READER_HOME="$HOME/.local/share/VideoReader"
 .venv/bin/python tools/build_plugins.py
 ```
 
-需要 OCR 或 Whisper 时可分别追加安装 `.[vision]`、`.[asr]`。可选 GPU 运行环境及自动调度仍按各自的验证范围使用。当前公开下载包的安装验收仍以 Windows 为准。
+需要 OCR 或 Whisper 时可分别追加安装 `.[vision]`、`.[asr]`。可选 GPU 运行环境及自动调度仍按各自的验证范围使用。Windows 调度脚本仅适用于 Windows。
 
 安装 Python 包后，`video-reader` 和 `video-tasks` 是核心和通用任务 CLI，`scroll-agent` 是个人工作流 CLI。MCP 入口分别是 `video-reader-mcp` 和 `scroll-agent-mcp`。手动配置 MCP 时填入相应入口的绝对路径，并为两服务设置同一个绝对 `VIDEO_READER_CONFIG` 或 `VIDEO_READER_HOME`。源码生成器会把解析后的配置路径写入两套本地薄适配器，也可用 `tools/build_plugins.py --config /path/to/config.json` 显式选定配置。
 
@@ -53,6 +53,7 @@ export VIDEO_READER_HOME="$HOME/.local/share/VideoReader"
 
 | 内容 | 配置项 |
 |---|---|
+| 主动保存的资料库正文和附件引用 | `library_dir`，默认 `data/library` |
 | 已读取的视频和材料 | `cache_dir` |
 | 分镜预览 | `preview.directory` |
 | B 站登录 | `bilibili_auth.directory` |

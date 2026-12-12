@@ -110,6 +110,16 @@ class Reader:
                 known.add(detail['id'])
         return data
 
+    def owned_media(self, session):
+        from .catalog import account_scope
+        data = self.load(session)
+        if data.get('native_only'):
+            raise ReaderError('A local media session is required')
+        current = account_scope(self.config, data['source']['canonical'])
+        if current != (data.get('authentication') or {}).get('account_marker'):
+            raise ReaderError('This media belongs to a different account scope')
+        return data
+
     def save(self, data):
         write_json(self.directory(data["id"]) / "manifest.json", data)
 
@@ -128,7 +138,12 @@ class Reader:
                            "metadata": {}, "reads": [], "speech": [], "warnings": []})
         return session
 
-    def open(self, source, subtitles=None, task=None, strategy='uniform', include_danmaku=False):
+    def open(self, source, subtitles=None, task=None, strategy='uniform', include_danmaku=False, media_only=False,
+             text_only=False):
+        if type(text_only) is not bool or (text_only and (media_only or include_danmaku)):
+            raise ReaderError('text_only cannot be combined with media_only or include_danmaku')
+        if type(media_only) is not bool or (media_only and include_danmaku):
+            raise ReaderError('media_only must be boolean and cannot include danmaku')
         if not isinstance(include_danmaku, bool):
             raise ReaderError('include_danmaku must be true or false')
         report('resolving_source')
@@ -148,12 +163,12 @@ class Reader:
                 if resolved.get('shortlink'):
                     from .platform import Platform
                     resolved = sources.resolve(source, subtitles, shortlink_resolver=Platform(self.config).resolve_shortlink)
-                return self._open(resolved, io_profile, cache_profile, authentication, task, strategy, include_danmaku)
+                return self._open(resolved, io_profile, cache_profile, authentication, task, strategy, include_danmaku, media_only, text_only)
         if resolved['platform'] == 'youtube':
             from .youtube_auth import reader_profile
             with reader_profile(profile) as (io_profile, cache_profile, authentication):
-                return self._open(resolved, io_profile, cache_profile, authentication, task, strategy, include_danmaku)
-        return self._open(resolved, profile, profile, task=task, strategy=strategy, include_danmaku=include_danmaku)
+                return self._open(resolved, io_profile, cache_profile, authentication, task, strategy, include_danmaku, media_only, text_only)
+        return self._open(resolved, profile, profile, task=task, strategy=strategy, include_danmaku=include_danmaku, media_only=media_only, text_only=text_only)
 
     def search(self, query, **options):
         from .discovery import discover
@@ -170,6 +185,14 @@ class Reader:
     def source_frames(self, session, requests):
         from .frame_detail import source_frames
         return source_frames(self, session, requests)
+
+    def media(self, session, mode='original', ranges=None, inline_audio=False):
+        from .media import prepare
+        return prepare(self, session, mode, ranges, inline_audio)
+
+    def library(self, action, **options):
+        from .library import Library
+        return Library(self).execute(action, **options)
 
     def sound(self, session, start=0, end=None):
         from .audio import inspect_audio
@@ -326,7 +349,7 @@ class Reader:
             return result
         return None
 
-    def _open(self, resolved, profile, cache_profile, authentication=None, task=None, strategy='uniform', include_danmaku=False):
+    def _open(self, resolved, profile, cache_profile, authentication=None, task=None, strategy='uniform', include_danmaku=False, media_only=False, text_only=False):
         # Different part/language/resolution/auth scopes must not collide in the cache.
         identity = {"source": resolved["identity"], "profile": cache_profile, "version": 1}
         session = "v_" + digest(identity)
@@ -338,7 +361,9 @@ class Reader:
                 data = self.load(session)
                 reused = True
             else:
-                print_progress("Preparing video source")
+                reused = False
+            if not reused or (not media_only and data.get("subtitle_status") == "deferred"):
+                print_progress("Preparing video source" if not reused else "Loading deferred captions")
                 if resolved['platform'] != 'local':
                     scope = (authentication or {}).get('account_marker') or resolved['platform'] + '-anonymous'
                     profile = {**profile, '_network_budget': {
@@ -348,12 +373,21 @@ class Reader:
                         from .platform import Platform
                         profile['_platform'] = Platform(self.config)
                 report('acquiring_source')
-                media = sources.acquire(resolved, directory / "source", profile)
-                report('probing_media')
-                metadata = _watch_call(frames.get_metadata, media["media_path"])
-                data = {"schema_version": 1, "id": session, "source": resolved, "created_at": time.time(),
-                        **media, "metadata": metadata, 'media_identity': sources.file_identity(media['media_path']), "reads": [], "speech": []}
-                if media.get("subtitle_path"):
+                if reused:
+                    media = sources.acquire(resolved, directory / "source", profile, existing=data)
+                    data.update(media)
+                    metadata = data['metadata']
+                else:
+                    options = {'media_only': True} if media_only else {}
+                    media = sources.acquire(resolved, directory / "source", profile, **options)
+                    report('probing_media')
+                    metadata = _watch_call(frames.get_metadata, media["media_path"])
+                    data = {"schema_version": 1, "id": session, "source": resolved, "created_at": time.time(),
+                            **media, "metadata": metadata, 'media_identity': sources.file_identity(media['media_path']), "reads": [], "speech": []}
+                if media_only and media.get("subtitle_path"):
+                    data["subtitle_status"] = "deferred"
+                elif media.get("subtitle_path"):
+                    data["subtitle_status"] = "ready"
                     try:
                         segments = sources.load_subtitles(media["subtitle_path"])
                         data["speech"].append({"start": 0, "end": metadata["duration_seconds"],
@@ -362,7 +396,6 @@ class Reader:
                     except (OSError, ValueError, ReaderError) as exc:
                         data["warnings"].append(f"Subtitle parsing failed: {type(exc).__name__}")
                 self.save(data)
-                reused = False
             if authentication is not None:
                 data["authentication"] = authentication
                 if data.get("subtitle_status") == "login_required":
@@ -370,11 +403,17 @@ class Reader:
                 self.save(data)
         report('source_ready', session_id=session, materials={'media_available': True,
                'captions_available': bool(data['speech']), 'caption_segments': sum(len(s['segments']) for s in data['speech'])})
-        result = self.read(session, task=task, strategy=strategy, include_danmaku=include_danmaku,
-                           temporal=False, verify=False)
-        result['inspection'] = {'mode':'initial', 'temporal_checks_requested':False,
-                                'speech_ocr_requested':False,
-                                'next_action':'Use read with temporal=True or verify=True when needed by the question'}
+        if media_only:
+            from .media import original
+            result = original(data)
+        elif text_only:
+            result = self.transcript(session, transcribe=False, verify=False)
+        else:
+            result = self.read(session, task=task, strategy=strategy, include_danmaku=include_danmaku,
+                               temporal=False, verify=False)
+            result['inspection'] = {'mode':'initial', 'temporal_checks_requested':False,
+                                    'speech_ocr_requested':False,
+                                    'next_action':'Use read with temporal=True or verify=True when needed by the question'}
         result["reused_session"] = reused
         result['acquisition'] = {'media_cache_reused': reused, 'download_performed': not reused and resolved['platform'] != 'local',
             'request_accounting': 'Native API and downloader urlopen calls share the account budget/pause; lower-level redirects are not separately counted'}

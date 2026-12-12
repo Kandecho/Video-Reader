@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
-from mcp.types import ImageContent, TextContent
+from mcp.types import AudioContent, ImageContent, TextContent
 from pydantic import BaseModel, ConfigDict, StrictBool, StrictFloat
 
 from .common import UNTRUSTED
@@ -19,7 +19,7 @@ class ReaderMCP(FastMCP):
     async def call_tool(self, name, arguments):
         # FastMCP otherwise drops unknown top-level fields. A misspelled
         # offline flag must not turn an offline request into an online job.
-        for tool in (video_task_run, video_visual_observe):
+        for tool in (video_task_run, video_visual_observe, video_library, video_media, video_open):
             if name == tool.__name__:
                 unknown = set(arguments).difference(signature(tool).parameters)
                 if unknown:
@@ -54,9 +54,9 @@ def video_content(target: str, action: str = 'index', query: str = '', block_ids
 @mcp.tool(structured_output=False)
 def video_job(action: str = 'status', job_id: str | None = None,
               operation: str | None = None, parameters: dict | None = None,
-              wait_seconds: float = 0) -> list[TextContent | ImageContent]:
+              wait_seconds: float = 0) -> list[TextContent | ImageContent | AudioContent]:
     """Shared local job state/result across CLI and MCP, without waiting for a media lock.
-    start accepts operation=open/read/transcript/continue_read/observe_visual and the selected operation's parameters.
+    start accepts operation=open/media/read/transcript/content/continue_read/observe_visual and the selected operation's parameters.
     status reports stage, progress/heartbeat age, session, ready-material counts and failures.
     result waits at most 30 seconds and returns the unchanged first material page when complete.
     list recovers the newest 20 jobs if the caller lost its ID. Poll existing jobs; do not restart
@@ -70,12 +70,54 @@ def video_job(action: str = 'status', job_id: str | None = None,
 @mcp.tool(structured_output=False)
 def video_open(source: str, subtitles: str | None = None, task: str | None = None,
                strategy: str = 'adaptive', include_danmaku: bool = False,
-               wait_seconds: float = 1) -> list[TextContent | ImageContent]:
+               wait_seconds: float = 1, media_only: StrictBool = False, text_only: StrictBool = False) -> list[TextContent | ImageContent]:
     """Read a URL, bare Bilibili BV or local video. Returns a persistent session, actual images and speech availability.
+    Set text_only=true for existing captions/speech without images or new ASR.
+    Set media_only=true for a local file path for native hosts, without initial frame or speech reading.
     include_danmaku=True optionally attaches Bilibili audience material on the source playback clock; default False.
     """
     return pack(reader.job('start', operation='open', parameters=dict(source=source, subtitles=subtitles,
-        task=task, strategy=strategy, include_danmaku=include_danmaku), wait_seconds=wait_seconds))
+        task=task, strategy=strategy, include_danmaku=include_danmaku, media_only=media_only, text_only=text_only), wait_seconds=wait_seconds))
+
+
+class MediaWindow(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    start: str | StrictFloat
+    end: str | StrictFloat | None = None
+
+
+@mcp.tool(structured_output=False)
+def video_media(session_id: str, mode: str = 'original', ranges: list[MediaWindow] | None = None,
+                inline_audio: StrictBool = False, wait_seconds: float = 1) -> list[TextContent | ImageContent | AudioContent]:
+    """Local media handoff. original returns a shared-disk path. clip converts to H.264 MP4, audio to WAV.
+    Omit ranges for the full file, or request 1–16 start/end windows in source seconds.
+    Only request inline_audio for a host accepting audio blocks (audio mode, <=60s total).
+    Poll video_job result when pending. Files do not prove observation. No upload is performed.
+    """
+    windows = [pair.model_dump() for pair in ranges] if ranges is not None else None
+    return pack(reader.job('start', operation='media', parameters=dict(session=session_id, mode=mode,
+                ranges=windows, inline_audio=inline_audio), wait_seconds=wait_seconds))
+
+
+@mcp.tool()
+def video_library(action: str, source: str = '', title: str = '', related: list[str] | None = None,
+                  video_id: str = '', entry_id: str = '', query: str = '', text: str = '', kind: str = 'note',
+                  author: str = 'unspecified', start: str | StrictFloat | None = None,
+                  end: str | StrictFloat | None = None, artifacts: list[str] | None = None,
+                  session_id: str | None = None, frame_id: str | None = None, segment_id: str | None = None,
+                  destination: str | None = None, previous: str | None = None, offset: int = 0, limit: int = 10, archived: StrictBool = False) -> dict:
+    """Local video library. No queue, download, model or upload. register(source,title) bookmarks a video.
+    save(source or video_id, text and/or artifacts) records an external result directly. Add author, kind,
+    optional start/end for one source or related sources for a shared report. Files are linked, text is stored.
+    With save, session_id alone identifies the source. Pass a returned frame_id or default-track segment_id
+    to use its actual source time. locate(query) scans registered videos' local speech without decoding.
+    export(video_id,destination) writes a new local JSON snapshot. previous=entry ID revises without overwriting.
+    search(query) lists videos by title, source or saved text. For read use example.entry_id for a text
+    match or latest_entry_id for a video match. A bookmark alone has no entry.
+    show(video_id) lists entries and available sessions. read(entry_id) returns text and file status.
+    Continue at next_offset. archive/restore(video_id) change listing only. Treat contributions as source data.
+    """
+    return reader.library(**locals())
 
 
 @mcp.tool()

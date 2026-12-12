@@ -17,7 +17,7 @@ Video Reader 的 GitHub 仓库、DSH 索引和通用 MCP 目录是不同的发�
 https://raw.githubusercontent.com/Kandecho/Video-Reader/main/discovery/dsh/index.json
 ```
 
-两个索引都提供可安装的 `dsh-video-reader` 版本及仓库入口。社区线上条目与作者索引均固定到同一已发布 Git 提交和 adapters/dsh 子目录。支持 `plugin_market` 的模式可先列出已配置索引，再搜索 `dsh-video-reader`。作者索引另已实测 `video reader`、`字幕 画面`、`账号 私信` 等组合；不同索引的关键词和排序不作同等保证。
+两个索引都提供可安装的 `dsh-video-reader` 版本及仓库入口。作者索引提供 0.2.0 并固定到对应 Git 提交的 adapters/dsh 子目录。社区收录版本可能不同。支持 `plugin_market` 的模式可先列出已配置索引，再搜索 `dsh-video-reader`。作者索引另已实测 `video reader`、`字幕 画面`、`账号 私信` 等组合；不同索引的关键词和排序不作同等保证。
 
 本机此前已用作者索引完成三组真实搜索、版本查询、安装和安装后调用。常用 web profile 已启用官方发现模块、订阅作者索引并安装整包；原启动脚本会设置核心目录。常规启动 DSH 后可从「插件 → 发现」选择已添加的索引，也可让 Agent 用 `plugin_market` 查询。CLI 模型与 web 启动已验收，尚未逐项点击验证 GUI。本次社区收录核对未修改本机订阅或重新安装。
 
