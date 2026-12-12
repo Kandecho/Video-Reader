@@ -10,12 +10,17 @@
 
 同视频可有不同任务，task ID 与材料 ID 不互换。state固定，task_type按新增前优先复用原则维护，task_description说明具体工作；主筛选只取原任务状态与类型。done表示任务已完成，也可包含用户明确确认的终止，completion_method保留该方式；latest_result保存产物及范围，不把下载、交付、缓存或终止推为视频已读或已核查。
 
+## 笔记位置
+
+供个人多设备回看的笔记集中在任务库下的 notes 目录，默认 data/tasks/notes，按正文标题取名。手工交付在这里保存成稿，再登记实际文件。需要单独保存的配图和附件放到 notes/attachments，以相对路径链接。宿主消费完成且有笔记成稿时写入同一目录，待继续的草稿随 run 保存。历史整理的阅读副本保留原任务的历史路径。个人同步选择 notes 子目录即可。
+
 ## 入口
 
-Reader MCP 新增 `video_tasks(action, item_id, parameters_json)`。action 使用下表完整名称，parameters_json 为 JSON 对象字符串。Scroll 的旧 queue/triage/batch 工具与 CLI 保留为兼容适配器，不再拥有这些通用业务实现。
+Reader MCP 提供 `video_tasks(action, item_id, parameters={...})`。action 使用下表完整名称。旧的 `parameters_json` 接受同一对象的 JSON 字符串，两种形式任选其一。Scroll 的旧 queue/triage/batch 工具与 CLI 保留为兼容入口，共享同一通用任务实现。
 
 | 需要 | action / 参数 |
 |---|---|
+| 按指定目的复用工作流 | workflow-show；item_id为question／learning／verification／trial／translation／ideas／case；workflow-list查索引 |
 | 查待办或全部 | queue-list；`{"state":"all"}` |
 | 查任务、附言和结果 | queue-show；item_id=q_... |
 | 手动入队 | queue-add；item_id 为 BV、视频链接或绝对本地文件路径，task/title及task_type/task_description可选 |
@@ -28,9 +33,9 @@ Reader MCP 新增 `video_tasks(action, item_id, parameters_json)`。action 使�
 | 查历史产物与正文 | queue-search；query/limit/cursor，见[材料回查](content-index.md) |
 | 本地总目录及批次投影 | catalog-build/status/update；见[总目录](master-catalog.md)；成果登记后自动刷新已启用目录 |
 | 任务处置与留存决定 | followup-save/list兼容入口；保存处置状态、自由描述、原因、备注及文件，不必是另一个或后发任务；见[目录参考](master-catalog.md) |
-| 单条宿主消费 | run-start；item_id 为 pending 任务，参数见下节 |
+| 单条宿主消费 | `video_task_run`，item_id 为 pending 任务。兼容 `run-start` |
 | 查状态与中断接续 | run-status / run-resume；item_id 为 r_... |
-| 局部视觉短会话 | visual-start；item_id 为 v_...，见下节；visual-show 查文字记录，visual-frame 显式回看原图 |
+| 局部视觉短会话 | `video_visual_observe`，session_id 为 v_...。兼容 `visual-start`，可用 visual-show 查文字记录，visual-frame 回看原图 |
 
 CLI 无需 Scroll 入口：
 
@@ -89,9 +94,44 @@ SQLite 连接归 Store；Memory 只初始化个人业务表。Queue 只创建任
 
 收件白名单为 agent.inbox.sender_uid。旧投递收件人只在迁移时钉住一次；以后改投递对象不改变收件白名单。
 
+## 指定任务配方（2026-11-17）
+
+v2把通用行为集中在video_reader/reading_policy.py，v3新增直接的notes场景，当前v4修复显式共同主题的加载边界。docs/workflow-contract.md由构建器生成阅读视图，场景方法仅在reading_tasks/workflows.py维护差分；Skill与MCP入口提供短路由，不展开全部规则。Scroll入口也按需引用同一common／records，不维护通用正文副本。
+
+首次可直接取适用场景，自带所需通用主题；普通任务取common。混合任务的后续场景用include_common=false，避免再次展开已经加载的通用层：
+
+include_common=false（CLI --no-common）只省略场景继承的通用背景；显式请求common、records或review时，该主题本身就是所需内容，始终返回对应全文。
+
+```text
+video_tasks(action="workflow-show", item_id="argument")
+video_tasks(action="workflow-show", item_id="visual-guide", parameters={"include_common":false})
+video_tasks(action="workflow-show", item_id="records")
+video_task_run(item_id="q_实际任务ID", workflow_id="argument")
+```
+
+CLI对应tasks.ps1 workflow-show argument、workflow-show visual-guide --no-common及run-start TASK_ID --workflow-id argument。workflow-list仅返回短索引；查指导不读取视频、调用模型或访问任务库。
+
+| 入口ID | 返回内容 |
+|---|---|
+| common | task、material、delivery三项共同主题 |
+| records | 登记与处置规则，按任务库操作需要加载 |
+| review | 语义校对规则，按校对需要加载 |
+| notes | 内容主题笔记，以及按请求追加的受众／用途迁移分析 |
+| argument | 主张、材料、隐含前提、支持范围及作者诉求 |
+| visual-guide | 视觉留存／操作说明／实际复现的对应方法 |
+| tool-evaluation | 从用途或演示承诺设计用例，按实际结果作判断 |
+
+旧question、learning、verification、trial、translation、ideas、case七个ID仍可调用，返回兼容指导及适用场景路由。trial复用tool-evaluation定义。选择场景不改变开放文本task_type；具体行为要求只在同源契约维护。
+
+run-start的workflow_id可选，仅接受场景或兼容任务指导ID，不接受common／records／review主题ID。v2新run即使不选场景，也冻结适用的consumer通用规则；选场景时另冻结方法差分。run-resume及重复run-start沿原快照，定义更新不改写已有内容。显式换卡仍须在旧run停止后refresh；原本没有共同层快照的旧run使用内容兼容入口，不自动映射新场景。
+
+run-status及结果coverage的common_guidance记录共同层版本与主题，workflow继续记录场景ID／版本。实际消费契约参与包身份；消费者只收到语义方法和适用通用内容，主宿主操作、路由、任务库字段不进入消费者。
+
+入口、机械能力与方法内容的效果分别判断。此前固定材料对照（本机记录 `../validation/workflow-retest-20261117/report-source.md`）未证明省推理；本轮从原始要求测试主宿主路由、选材和真实成品。测试范围与结果在本轮验证记录维护，实验不写正式成果。
+
 ## 单条宿主消费（本地阶段 4）
 
-`video_tasks(action="run-start", item_id=TASK_ID, parameters_json=...)` 显式处理一条pending任务，默认使用canonical task_description；描述为空时必须显式提供具体request。source默认auto，context_files可附已授权的Markdown／文本参考，wait_seconds默认1。也可用tasks.ps1的run-start --payload request.json。此入口不启动常驻消费者、私信监听或调度，不发送汇报。
+`video_task_run(item_id=TASK_ID, ...)` 显式处理一条 pending 任务，默认使用 canonical task_description。描述为空时显式提供具体 request。source 默认 auto，context_files 可附已授权的 Markdown／文本参考，workflow_id 可选指定上节配方，wait_seconds 默认 1。同一操作也可经 `video_tasks` 的 `run-start` 或 `video-tasks run-start TASK_ID --payload request.json` 调用。
 
 领取保存 run_id、原任务语义、来源与材料绑定。目录、语音处理与正文交付不是读完证据；真正的临时宿主收到原文及图片后，返回匹配的 packet_id、完整观察 ID 和实际笔记，才保存观察检查点。仅靠 job 完成或附件发送不会标记任务完成。
 
@@ -107,7 +147,21 @@ run-status 只查询。失败/中断后显式 run-resume 原 run_id；已接受�
 
 运行中暂停、取消或修改canonical任务描述会阻止旧结果继续或完成任务，提交使用语义身份及修订校验；原正式要求和描述快照保留。结果记录与run完成在同一数据库事务中幂等落盘；提交后worker中断不会重复追加结果。refresh=true只在原执行已结束后显式建立新run，旧superseded run不得恢复或提交；启动尚未确认时先恢复／查询原run。
 
-宿主沿现有配置和本机 Codex CLI 调用；日志保留超时/传输原因，不自动改模型、供应商或平台账号。配置、模型额度和来源平台请求预算是不同限制。
+### 独立执行宿主
+
+独立任务消费、视觉短会话和 Scroll 的 CLI 评估共享 `agent.host` 配置。省略 `backend` 时使用 `codex_cli`，沿用现有 Codex CLI 登录和模型配置。需要改用 Claude Code 时，在 Reader 配置中明确设置以下字段。
+
+```json
+{
+  "agent": {
+    "host": {"backend": "claude_cli", "executable": null, "model": null, "timeout_seconds": 300}
+  }
+}
+```
+
+Claude 模式用本机已配置的 Claude Code 模型服务完成推理，会向该服务提交本次原文和选定图像。CLI 需支持 `--safe-mode`、`--restricted`、`--permission-prompts none` 和结构化输出。`executable` 可配置原生 CLI 路径，Windows 使用 `claude.exe`。每次独立调用关闭会话保存、普通工具和自定义集成，Claude Code 的组织级托管政策仍适用。失败会保留原因，不自动切换后端。
+
+继续既有独立消费或恢复待评估的 Scroll 轮次时，需使用原后端。升级前的记录默认为 Codex CLI。切换后端后，可用 `refresh=true` 显式替换已停止的独立消费。普通 MCP 取材使用当前连接的宿主。
 
 ### 定向问题按块消费（2026-11-09）
 
@@ -123,15 +177,17 @@ run-status 与结果 coverage 的 reading_scope 区分本次计划块数、整�
 
 ### 耗时与尝试记录
 
-每次实际调用宿主前，在该 run 的 attempts 子目录写入 metrics.json，记录 attempt/packet 关联、提示词字节数、所附图像的 ID、SHA-256、尺寸和文件字节。结束时保存耗时、返回或失败状态及 CLI 日志实际报告的 input/cached_input/output tokens。配置未指定模型时 configured_model 为 null，不把它推定成某个实际模型。
+每次实际调用宿主前，在该 run 的 attempts 子目录写入 metrics.json，记录 attempt/packet 关联、提示词字节数、所附图像的 ID、SHA-256、尺寸和文件字节。结束时保存耗时、返回或失败状态及 CLI 日志实际报告的 input/cached_input/output tokens，另保留可选的reasoning_output_tokens和cache_write_input_tokens。配置未指定模型时 configured_model 为 null，不把它推定成某个实际模型。
 
 run-status 和结果 coverage.metrics 汇总已测尝试、失败、同包重复、准备耗时、整项经历时间和第一个已接受包的时间。重试不丢旧尝试；旧 run 未测的尝试单列 unmeasured_attempts。已知用量可为小计，usage_complete=false 时不可当总账；缺失字段是 null。返回成功和观察被接受分别计数。
+
+usage_complete保持原三项计数的完整性语义；optional_usage_complete分别报告新增字段是否在全部已测尝试中完整。历史metrics缺少新键仍可汇总，未知不补零。只按CLI原值呈现，不推定推理计数与输出计数的包含关系或费用。总耗时含初始化、连接与重试，通路异常时不能直接当模型计算耗时。
 
 这些是本地调用观测，不能测量宿主内部请求数、图像上下文重复次数或实际首次可用答案时间，上述字段保持未知。首个包被接受不代表答案已充分，包数下降也不直接证明全任务更快或事实质量不变。
 
 ## 局部视觉短会话（2026-11-09）
 
-需要独立宿主查看局部画面、向主会话返回文字证据时，使用 `video_tasks(action="visual-start", item_id=SESSION_ID, parameters_json=...)`。先取得同一已打开会话的有效内容目录 index_id；一次指定 1–6 帧，时间须在视频范围内，width 默认 1920（64–3840），region 是归一化的 `[left,top,right,bottom]`。参数示例：
+需要独立宿主查看局部画面、向主会话返回文字证据时，使用 `video_visual_observe(session_id=SESSION_ID, ...)`。先取得同一已打开会话的有效内容目录 index_id。一次指定 1–6 帧，时间须在视频范围内，width 默认 1920（64–3840），region 是归一化的 `[left,top,right,bottom]`。也可以把下列参数传给旧的 `visual-start`，并将会话 ID 作为 item_id。
 
 ```json
 {"index_id":"ci_实际返回的ID","request":"逐字记录画面中的方法签名，并说明图中依赖关系","frames":[{"timestamp_seconds":397,"width":1920}],"wait_seconds":1}

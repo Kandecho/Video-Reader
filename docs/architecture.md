@@ -17,7 +17,7 @@
 | 共享宿主通路 | 只读 CLI 调用、结构化返回及图片输入；任务与 Scroll 保留各自语义策略 | video_reader.host_runtime |
 | 本地基础 | SQLite 连接、模型、账号材料缓存、进程/锁与持久状态 | Store、Reader jobs、各业务执行者 |
 
-本地 Reader MCP 21 个工具（已发布资产 20），video_content 为材料目录入口；其中 video_tasks 是通用任务适配入口；Scroll MCP 8 个工具，含 scroll_report 与 scroll_background（已发布资产仍为 7）。旧 Scroll queue/triage/batch 名称兼容，实际执行同一 reading_tasks 实现。tasks.ps1 可直接管理任务，不必经过 Scroll 或登录。
+本地 Reader MCP 的 `video_content` 是材料目录入口。`video_tasks` 适配通用任务，`video_task_run` 和 `video_visual_observe` 提供同一实现的带类型启动入口。Scroll MCP 继续提供个人工作流，旧 queue/triage/batch 名称共享 `reading_tasks`。`video-tasks` 或 Windows 的 `tasks.ps1` 可直接管理任务。
 
 Reader 核心不导入 Scroll。材料语义与偏好策略不混入获取核心。任务通过 Reader 的材料目录、语音索引、资产校验、绑定补证和活跃作业接口协作，不扫描私有 manifest/job 文件或调用 _speech。个人推荐的残留 manifest 扫描也已改为 Reader.materials。
 

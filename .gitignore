@@ -55,3 +55,14 @@ validation/scroll-0.8.0/summary.json
 /examples/*.png
 /examples/*.vtt
 /examples/*.srt
+
+# Local study inputs and private task examples. Public conclusions live in docs/decisions.md.
+/validation/note-workflow-20261117/
+/validation/workflow-comparison-20261117/
+/validation/workflow-production-20261117/
+/validation/workflow-retest-20261117/
+/research/workflow-specialization-20261117/
+/research/task-workflows-20261117/
+/planning/material-production.md
+/docs/history/handoff-20261116-to-20261117.md
+/docs/review/brief-20261118.md

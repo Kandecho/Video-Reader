@@ -58,6 +58,24 @@ class CatalogAPI(unittest.TestCase):
         self.assertEqual(payload['status'], 'not_built')
         self.assertFalse(payload['enabled'])
 
+    def test_typed_starts_and_legacy_actions_share_validation_and_dispatch(self):
+        from video_reader import mcp_server
+
+        with patch.object(mcp_server, 'Reader', return_value=self.reader), \
+                patch('reading_tasks.consume.Consumer.start', return_value={'run_id': 'run'}) as run, \
+                patch('reading_tasks.visual.Visual.start', return_value={'job_id': 'job'}) as visual:
+            typed_run = mcp_server.video_task_run('task', request='Question', offline=True)
+            legacy_run = mcp_server.video_tasks('run-start', 'task', '{"request":"Question","offline":true}')
+            self.assertEqual(typed_run, legacy_run)
+            self.assertEqual(run.call_args_list[0], run.call_args_list[1])
+            typed_visual = mcp_server.video_visual_observe('session', 'index', 'Read the label', [
+                mcp_server.VisualFrameRequest(timestamp_seconds=42, region=[0, 0, 0.5, 1])])
+            legacy_visual = mcp_server.video_tasks('visual-start', 'session', parameters={
+                'index_id': 'index', 'request': 'Read the label',
+                'frames': [{'timestamp_seconds': 42, 'region': [0, 0, 0.5, 1]}]})
+            self.assertEqual(typed_visual, legacy_visual)
+            self.assertEqual(visual.call_args_list[0], visual.call_args_list[1])
+
 
 if __name__ == '__main__':
     unittest.main()

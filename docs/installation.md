@@ -2,7 +2,7 @@
 
 第一次使用，请先看 [首次使用指南](getting-started.md)。本页供需要配置模型、平台登录、文件位置或迁移安装的用户查阅。更多入口见 [文档首页](README.md)。
 
-当前发布版是 0.10.0rc6，Codex / Claude Code 接入文件版本为 0.5.5。已测基础环境为 Windows x64、Python 3.12 和 PowerShell 7；其他系统和 Python 组合尚未完成安装验收。项目原创代码为 MIT，第三方许可分别保留。
+已发布整包为 0.10.0rc6，其中 Codex / Claude Code 接入文件为 0.5.5。本地生成的适配器与核心入口见 [CLI 与 MCP 参考](reader-reference.md)。已测基础环境为 Windows x64、Python 3.12 和 PowerShell 7；其他系统和 Python 组合尚未完成安装验收。项目原创代码为 MIT，第三方许可分别保留。
 
 ## 基础安装与依赖
 
@@ -27,9 +27,27 @@
 
 没有 uv 时，也可自行用 Python 3.12 建立 `.venv`，用该环境的 pip 安装 `.[mcp,vision]`，仅在缺失时复制 `config.example.json` 为 `config.json`，再运行 `tools/build_plugins.py`。启动可用根目录脚本或已安装的命令行入口；不需要设置开发目录的 PYTHONPATH。
 
+### 用 Python 启动核心
+
+在 Linux/macOS 的源码目录，可用 Python 虚拟环境尝试本地文件读取、通用任务和 MCP。先把 FFmpeg 和 ffprobe 加入 PATH，需要读取 YouTube 时另装 Node.js。以下是独立运行目录的示例。
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install '.[mcp]'
+export VIDEO_READER_HOME="$HOME/.local/share/VideoReader"
+.venv/bin/video-reader doctor
+.venv/bin/python tools/build_plugins.py
+```
+
+需要 OCR 或 Whisper 时可分别追加安装 `.[vision]`、`.[asr]`。可选 GPU 运行环境及自动调度仍按各自的验证范围使用。当前公开下载包的安装验收仍以 Windows 为准。
+
+安装 Python 包后，`video-reader` 和 `video-tasks` 是核心和通用任务 CLI，`scroll-agent` 是个人工作流 CLI。MCP 入口分别是 `video-reader-mcp` 和 `scroll-agent-mcp`。手动配置 MCP 时填入相应入口的绝对路径，并为两服务设置同一个绝对 `VIDEO_READER_CONFIG` 或 `VIDEO_READER_HOME`。源码生成器会把解析后的配置路径写入两套本地薄适配器，也可用 `tools/build_plugins.py --config /path/to/config.json` 显式选定配置。
+
 ## 配置与文件位置
 
-配置读取顺序为 CLI 的 `--config`、环境变量 `VIDEO_READER_CONFIG`、`VIDEO_READER_HOME/config.json`。未指定时，源码安装使用自身目录的配置；wheel 安装使用用户的 VideoReader 数据目录。
+配置读取顺序为 CLI 的 `--config`、环境变量 `VIDEO_READER_CONFIG`、`VIDEO_READER_HOME/config.json`。未指定时，源码安装继续使用自身目录的配置。wheel 安装在 Windows 默认使用 `%LOCALAPPDATA%/VideoReader`，在 Linux 使用已设置的绝对 `XDG_DATA_HOME/VideoReader`，其他情况下默认用 `~/.local/share/VideoReader`。
+
+若希望代码与配置、缓存、凭据和模型分开，首次运行前将 `VIDEO_READER_HOME` 指向独立目录。可在该目录放置 `config.json`；没有该文件时使用包内默认值。切换目录后，已有材料仍在它原来的路径，需复用时可指向原配置或单独配置相应路径。
 
 配置中的相对路径以**配置文件所在目录**为准，不随命令的工作目录变化。以下位置都可以另配到其他磁盘：
 
@@ -90,7 +108,7 @@ Qwen 需要明确选择 `source=qwen`，不会自动作为默认或失败回退�
 
 将新源码解压到新目录，建立环境，并显式配置要复用的模型、登录与数据路径。验证后再让宿主切换过去，保留原目录与配置以便回退。
 
-移动核心后重新生成接入文件：
+移动核心或切换配置后重新生成接入文件：
 
 ```powershell
 & './.venv/Scripts/python.exe' tools/build_plugins.py

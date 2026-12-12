@@ -313,6 +313,41 @@ class NetworkGuardTests(unittest.TestCase):
             raise AssertionError('Unexpected downloader command in offline acquisition fixture')
         return run
 
+    def test_bounded_ranges_only_apply_to_bilibili_media(self):
+        envelope = {'code': 0, 'data': {'title': 'fixture', 'pages': [{'cid': 10}]}}
+        default_capped = 'bv*[height<=720]+ba/b[height<=720]/b'
+        inputs = [
+            ('BV1Eb411u7Fw', 'BV1Eb411u7Fw_p1', {'height': None}, 'bv*+ba/b'),
+            ('BV1Eb411u7Fw', 'BV1Eb411u7Fw_p1', {'height': 480}, 'bv*[height<=480]+ba/b[height<=480]/b'),
+            ('https://www.youtube.com/watch?v=abcdefghijk', 'abcdefghijk', {}, default_capped),
+            ('https://fixture.invalid/video.mp4', 'fixture', {}, default_capped),
+        ]
+        for target, media_id, profile, selector in inputs:
+            source = sources.resolve(target)
+            with self.subTest(platform=source['platform'], height=profile.get('height')):
+                directory = self.root / f'range-header-{source["platform"]}-{profile.get("height")}'
+                info = {'id': media_id, 'language': 'en',
+                        'subtitles': {'en': [{'ext': 'vtt', 'url': 'https://fixture.invalid/captions.vtt'}]}}
+
+                def write_caption():
+                    (directory / 'media.en.vtt').write_text('WEBVTT\n', encoding='utf-8')
+                    return ''
+
+                with patch('video_reader.sources.request_json', return_value=envelope), \
+                        patch('video_reader.sources.run', side_effect=self.acquisition_run(directory, info, write_caption)) as run, \
+                        patch('video_reader.sources.bilibili_captions', return_value={'status': 'unavailable'}):
+                    sources.acquire(source, directory, {**profile, '_network_budget': self.spec})
+
+                metadata, media, captions = [call.args[0] for call in run.call_args_list]
+                self.assertNotIn('--http-chunk-size', metadata)
+                self.assertNotIn('--http-chunk-size', captions)
+                self.assertEqual(media[media.index('-f') + 1], selector)
+                if source['platform'] == 'bilibili':
+                    chunk_size = media.index('--http-chunk-size')
+                    self.assertEqual(media[chunk_size + 1], '2M')
+                else:
+                    self.assertNotIn('--http-chunk-size', media)
+
     def test_native_caption_cooldown_propagates_but_ordinary_unavailability_stays_optional(self):
         source = sources.resolve('BV1Eb411u7Fw')
         envelope = {'code': 0, 'data': {'title': 'fixture', 'pages': [{'cid': 10}]}}

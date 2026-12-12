@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import uuid
 from video_reader.common import ReaderError, write_json
-from video_reader.host_runtime import HostError, diagnostics, invoke, model_options, resolve_executable
+from video_reader.host_runtime import DEFAULT_BACKEND, HostError, backend_name, diagnostics, invoke, model_options, resolve_executable
 
 SCHEMA = {
     'type': 'object', 'additionalProperties': False, 'required': ['decisions'],
@@ -48,4 +48,5 @@ def decide(packet, directory, options, *, progress=None):
         + json.dumps(packet, ensure_ascii=False))
     images = [frame['path'] for item in packet['previews'] for frame in item.get('frames', [])]
     return invoke(prompt, images, SCHEMA, work, options, progress=progress,
-                  executable=str(executable), model_args=model_options(options), output_name='decision.json')
+                  executable=str(executable), model_args=model_options(options) if backend_name(options) == DEFAULT_BACKEND else None,
+                  output_name='decision.json')

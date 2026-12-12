@@ -25,6 +25,7 @@ from video_reader.sources import resolve
 def validate(options):
     if not isinstance(options['directory'], str) or not options['directory'].strip():
         raise ReaderError('agent.directory must be a nonempty path')
+    agent_host.backend_name(options['host'])
     for key in ('executable', 'model'):
         value = options['host'][key]
         if value is not None and (not isinstance(value, str) or not value.strip()):
@@ -149,12 +150,15 @@ class Agent:
     def _prepare(self, query='', *, trial_day=None, packet=None):
         if not isinstance(query, str) or len(query) > 200:
             raise ReaderError('Agent query must contain at most 200 characters')
+        if packet:
+            self._verify_host_backend(packet)
         run_id = packet['run_id'] if packet else 'round_' + uuid.uuid4().hex
         directory = self.directory(run_id)
         directory.mkdir(parents=True, exist_ok=True)
         packet = packet or {'run_id': run_id, 'account_scope': self.scope, 'query': query,
                   'max_recommendations': self.options['max_recommendations'],
                   'memory': self.memory.context(query), 'candidates': [], 'previews': [], 'failures': [],
+                  'host_backend': agent_host.backend_name(self.options['host']),
                   'notice': UNTRUSTED, 'delivery_enabled': self.options['delivery']['enabled']}
         if trial_day:
             packet.update(trial_day=trial_day, selection_policy='homepage_first_daily_trial', max_recommendations=1)
@@ -347,11 +351,16 @@ class Agent:
         except Timeout:
             raise ReaderError('Another video-agent round is active') from None
 
+    def _verify_host_backend(self, packet):
+        if packet.get('host_backend', agent_host.DEFAULT_BACKEND) != agent_host.backend_name(self.options['host']):
+            raise ReaderError('Scroll host backend changed; restore the original backend to continue this round')
+
     def _evaluate(self, packet, *, dry_run=True, evaluator=None):
         def decide(stage):
             self._active_runtime.update(stage, waiting_for='host_response')
             if not packet['previews']:
                 return {'decisions': []}
+            self._verify_host_backend(packet)
             if evaluator:
                 return evaluator(packet, self.directory(packet['run_id']), self.options['host'])
             return agent_host.decide(packet, self.directory(packet['run_id']), self.options['host'],

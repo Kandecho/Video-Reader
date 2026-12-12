@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import nullcontext
 import json
 import os
 from pathlib import Path
@@ -12,7 +13,7 @@ from unittest.mock import patch
 
 from PIL import Image, ImageDraw, ImageFont
 
-from video_reader.common import ReaderError, run, write_json
+from video_reader.common import ReaderError, read_json, run, write_json
 from video_reader.reader import Reader
 from video_reader.sources import acquire, choose_caption, resolve
 
@@ -83,6 +84,41 @@ class ReaderTests(unittest.TestCase):
             with self.assertRaisesRegex(ReaderError, "outside"):
                 acquire(resolve("BV1Eb411u7Fw?p=3"), self.root / "out-of-range", {})
 
+    def test_bilibili_verified_best_default_does_not_reuse_the_720_cache(self):
+        def with_height(height):
+            config = self.root / f'bili-height-{height}.json'
+            write_json(config, {**read_json(self.config), 'platforms': {'bilibili': {'height': height}}})
+            return Reader(config)
+
+        authenticated = True
+
+        def fixture_profile(profile):
+            cache = {**profile, 'auth_scope': 'fixture-account', 'cookies_file': 'managed-cookies.txt'}
+            return nullcontext(({**cache, 'cookies_file': 'temporary-cookies.txt'}, cache,
+                                {'account_marker': 'fixture-account', 'authenticated': authenticated}))
+
+        source = 'BV1Eb411u7Fw'
+        with patch('video_reader.bilibili_auth.BilibiliAuth.reader_profile', side_effect=fixture_profile), \
+                patch('video_reader.platform.Platform'), \
+                patch('video_reader.sources.acquire', return_value={'media_path': str(self.video)}) as download, \
+                patch.object(Reader, 'read', side_effect=lambda session, **_: {'session_id': session}):
+            capped = with_height(720).open(source)
+            authenticated = None
+            fallback = self.reader.open(source)
+            authenticated = True
+            best = self.reader.open(source)
+            explicit_auto = with_height(None).open(source)
+            explicit_lower = with_height(480).open(source)
+
+        self.assertTrue(fallback['reused_session'])
+        self.assertEqual(fallback['session_id'], capped['session_id'])
+        self.assertNotEqual(best['session_id'], capped['session_id'])
+        self.assertFalse(best['reused_session'])
+        self.assertTrue(explicit_auto['reused_session'])
+        self.assertEqual(explicit_auto['session_id'], best['session_id'])
+        self.assertNotEqual(explicit_lower['session_id'], best['session_id'])
+        self.assertEqual([call.args[2]['height'] for call in download.call_args_list], [720, None, 480])
+
     def test_04_actual_images_text_changes_pagination_and_captions(self):
         first = self.reader.open(str(self.video))
         sid = first["session_id"]
@@ -149,11 +185,22 @@ class ReaderTests(unittest.TestCase):
                 async with ClientSession(read, write) as client:
                     await client.initialize()
                     tools = await client.list_tools()
-                    self.assertEqual({t.name for t in tools.tools}, {"video_open", "video_read", "video_transcript", "video_review", "video_relisten", "bilibili_login", "video_search", "video_discover", "video_preview", "video_uploader_videos", "video_preview_batch", "video_continue", "video_frame", "video_sound", "video_export", "video_youtube_status", "video_comments", "video_danmaku", "video_job", "video_tasks", "video_content"})
+                    self.assertEqual({t.name for t in tools.tools}, {"video_open", "video_read", "video_transcript", "video_review", "video_relisten", "bilibili_login", "video_search", "video_discover", "video_preview", "video_uploader_videos", "video_preview_batch", "video_continue", "video_frame", "video_sound", "video_export", "video_youtube_status", "video_comments", "video_danmaku", "video_job", "video_tasks", "video_content", "video_task_run", "video_visual_observe"})
                     read_schema = next(tool.inputSchema for tool in tools.tools if tool.name == 'video_read')
                     self.assertTrue({'source', 'context', 'view', 'verify'} <= set(read_schema['properties']))
                     review_schema = next(tool.inputSchema for tool in tools.tools if tool.name == 'video_review')
                     self.assertTrue({'start', 'end'} <= set(review_schema['properties']))
+                    visual_schema = next(tool.inputSchema for tool in tools.tools if tool.name == 'video_visual_observe')
+                    self.assertIn('frames', visual_schema['required'])
+                    self.assertEqual(visual_schema['$defs']['VisualFrameRequest']['required'], ['timestamp_seconds'])
+                    task_status = await client.call_tool('video_tasks', {'action': 'catalog-status', 'parameters': {}})
+                    self.assertFalse(task_status.isError)
+                    misspelled = await client.call_tool('video_task_run', {'item_id': 'unused', 'ofline': True})
+                    self.assertTrue(misspelled.isError)
+                    self.assertIn('Unknown task parameters: ofline', misspelled.content[0].text)
+                    invalid_wait = await client.call_tool('video_task_run', {'item_id': 'unused', 'wait_seconds': True})
+                    self.assertTrue(invalid_wait.isError)
+                    self.assertIn('wait_seconds', invalid_wait.content[0].text)
                     invalid_search = await client.call_tool('video_search', {'query': '', 'page': 1})
                     self.assertTrue(invalid_search.isError)
                     invalid_discovery = await client.call_tool('video_discover', {'page': 0})

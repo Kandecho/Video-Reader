@@ -204,6 +204,81 @@ class SelectedReadingTests(unittest.TestCase):
 
 
 class AttemptMetricsTests(unittest.TestCase):
+    # Exact turn.completed event from workflow-comparison-20261117/motion-r2-recipe/host.log.
+    RECORDED_TURN = ('{"type":"turn.completed","usage":{"input_tokens":23528,"cached_input_tokens":15744,'
+        '"cache_write_input_tokens":0,"output_tokens":8680,"reasoning_output_tokens":5491}}\n')
+
+    def test_recorded_usage_preserves_optional_counters_and_partial_turns(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory)/'host.log'
+            log.write_text(self.RECORDED_TURN,encoding='utf-8')
+            result = metrics.reported_usage(log)
+            self.assertEqual(result['reported_usage'],{'input_tokens':23528,'cached_input_tokens':15744,
+                'cache_write_input_tokens':0,'output_tokens':8680,'reasoning_output_tokens':5491})
+            self.assertTrue(result['usage_complete'])
+            self.assertEqual(result['optional_usage_complete'],{
+                'cache_write_input_tokens':True,'reasoning_output_tokens':True})
+
+            missing_reasoning = json.loads(self.RECORDED_TURN)
+            missing_reasoning['usage'].pop('reasoning_output_tokens')
+            log.write_text(self.RECORDED_TURN+json.dumps(missing_reasoning)+'\n',encoding='utf-8')
+            partial = metrics.reported_usage(log)
+            self.assertEqual(partial['reported_turns'],2)
+            self.assertEqual(partial['reported_usage']['output_tokens'],17360)
+            self.assertEqual(partial['reported_usage']['reasoning_output_tokens'],5491)
+            self.assertTrue(partial['usage_complete'])
+            self.assertEqual(partial['optional_usage_complete'],{
+                'cache_write_input_tokens':True,'reasoning_output_tokens':False})
+
+            legacy = missing_reasoning
+            legacy['usage'].pop('cache_write_input_tokens')
+            log.write_text(json.dumps(legacy)+'\n',encoding='utf-8')
+            old = metrics.reported_usage(log)
+            self.assertTrue(old['usage_complete'])
+            self.assertIsNone(old['reported_usage']['reasoning_output_tokens'])
+            self.assertIsNone(old['reported_usage']['cache_write_input_tokens'])
+            self.assertEqual(old['optional_usage_complete'],{
+                'cache_write_input_tokens':False,'reasoning_output_tokens':False})
+
+    def test_optional_usage_survives_attempts_and_legacy_summary_records(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            packet = {'packet_id':'packet','frames':[]}
+            state = {'created_at':0,'finished_at':10,'observations':[]}
+            for name in ('new','legacy'):
+                path = root/'attempts'/name
+                with metrics.attempt(path,name,packet,'read','prompt',{}):
+                    (path/'host.log').write_text(self.RECORDED_TURN,encoding='utf-8')
+            record = read_json(root/'attempts/new/metrics.json')
+            self.assertEqual(record['reported_usage']['reasoning_output_tokens'],5491)
+            self.assertTrue(record['optional_usage_complete']['reasoning_output_tokens'])
+            result = metrics.summary(root,state)
+            self.assertEqual(result['reported_usage']['reasoning_output_tokens'],10982)
+            self.assertEqual(result['reported_usage']['cache_write_input_tokens'],0)
+            self.assertTrue(result['optional_usage_complete']['reasoning_output_tokens'])
+
+            legacy_path = root/'attempts/legacy/metrics.json'
+            legacy = read_json(legacy_path)
+            legacy.pop('optional_usage_complete')
+            for key in ('reasoning_output_tokens','cache_write_input_tokens'):
+                legacy['reported_usage'].pop(key)
+            write_json(legacy_path,legacy)
+            mixed = metrics.summary(root,state)
+            self.assertEqual(mixed['reported_usage']['input_tokens'],47056)
+            self.assertEqual(mixed['reported_usage']['reasoning_output_tokens'],5491)
+            self.assertEqual(mixed['reported_usage']['cache_write_input_tokens'],0)
+            self.assertTrue(mixed['usage_complete'])
+            self.assertEqual(mixed['optional_usage_complete'],{
+                'cache_write_input_tokens':False,'reasoning_output_tokens':False})
+
+            write_json(root/'attempts/new/metrics.json',legacy)
+            old = metrics.summary(root,state)
+            self.assertTrue(old['usage_complete'])
+            self.assertIsNone(old['reported_usage']['reasoning_output_tokens'])
+            self.assertIsNone(old['reported_usage']['cache_write_input_tokens'])
+            self.assertEqual(old['optional_usage_complete'],{
+                'cache_write_input_tokens':False,'reasoning_output_tokens':False})
+
     def test_attachment_identity_usage_and_missing_measurements(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -217,6 +292,8 @@ class AttemptMetricsTests(unittest.TestCase):
                         waiting = metrics.summary(root,{'created_at':0,'observations':[]})
                         self.assertIsNone(waiting['host_elapsed_seconds'])
                         self.assertEqual(waiting['unfinished_attempts'],1)
+                        self.assertIsNone(waiting['reported_usage']['reasoning_output_tokens'])
+                        self.assertFalse(waiting['optional_usage_complete']['reasoning_output_tokens'])
                         (path/'host.log').write_text('not-json\n[]\n'+json.dumps({'type':'turn.completed',
                             'usage':{'input_tokens':100,'cached_input_tokens':50,'output_tokens':20}})+'\n',encoding='utf-8')
             state = {'created_at':0,'finished_at':10,'observations':[]}
@@ -225,6 +302,8 @@ class AttemptMetricsTests(unittest.TestCase):
             self.assertEqual(result['unique_image_sha256'],1)
             self.assertEqual(result['reported_usage']['input_tokens'],100)
             self.assertFalse(result['usage_complete'])
+            self.assertIsNone(result['reported_usage']['reasoning_output_tokens'])
+            self.assertFalse(result['optional_usage_complete']['reasoning_output_tokens'])
             self.assertIsNone(result['model_context_image_occurrences'])
             record = read_json(root/'attempts/0/metrics.json')
             self.assertEqual((record['images'][0]['width'],record['images'][0]['height']),(64,32))

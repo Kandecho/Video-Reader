@@ -7,6 +7,7 @@
   "page_transcript_segments": 60,
   "tasks": {"directory": "data/tasks", "database": null, "library": null},
   "agent": {
+    "host": {"backend": "codex_cli", "executable": null, "model": null, "timeout_seconds": 300},
     "inbox": {"sender_uid": null},
     "delivery": {"enabled": false, "recipient_uid": null},
     "daily": {"enabled": false, "time": "20:00", "timezone": "+08:00"},
@@ -15,7 +16,7 @@
   "asr": {"model_path": "models/faster-whisper-medium", "device": "cpu", "compute_type": "int8", "language": null},
   "qwen": {"language": null},
   "platforms": {
-    "bilibili": {"height": 720, "subtitle_language": "auto", "cookies_file": null},
+    "bilibili": {"subtitle_language": "auto", "cookies_file": null},
     "youtube": {"height": 720, "subtitle_language": "auto", "cookies_file": null},
     "generic": {"height": 720, "subtitle_language": "auto", "cookies_file": null}
   },

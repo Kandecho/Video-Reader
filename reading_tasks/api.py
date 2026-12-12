@@ -2,7 +2,7 @@
 from video_reader.common import ReaderError, read_json
 from .queue import Queue, CORE_FIELDS, UNSET
 
-ACTIONS=('queue-list','queue-show','queue-add','queue-update','queue-first','queue-history','queue-result','queue-search',
+ACTIONS=('workflow-list','workflow-show','queue-list','queue-show','queue-add','queue-update','queue-first','queue-history','queue-result','queue-search',
          'catalog-build','catalog-status','catalog-update',
          'followup-save','followup-list',
          'run-start','run-status','run-resume','visual-start','visual-show','visual-frame',
@@ -16,10 +16,14 @@ def execute(reader,action,value='',**options):
         'priority':None,'reason':'','revision':None,'payload':None,'refresh':False,'index':None,
         'offline':False,'complete':False,'assessment':None,'result':None,'sources':None,'source':'auto',
         'request':None,'context_files':None,'wait_seconds':1,'index_id':None,'block_ids':None,
-        'frames':None,'prior_observation_ids':None,
+        'frames':None,'prior_observation_ids':None,'workflow_id':None,'include_common':True,
         'task_type':UNSET,'task_description':UNSET,'completion_method':UNSET}
     if set(options)-set(defaults): raise ReaderError('Unknown task parameters: '+','.join(sorted(set(options)-set(defaults))))
     p={**defaults,**options}
+    if action.startswith('workflow-'):
+        from .workflows import workflow_list, workflow_show
+        return workflow_list() if action=='workflow-list' else workflow_show(
+            p['workflow_id'] or value, include_common=p['include_common'])
     if action.startswith('visual-'):
         from .visual import Visual
         visual=Visual(reader)
@@ -35,7 +39,8 @@ def execute(reader,action,value='',**options):
         if action=='run-start':
             request=read_json(p['payload']) if p['payload'] else {'request':p['request'] if p['request'] is not None else p['task'],
                 'source':p['source'],'context_files':p['context_files'],'wait_seconds':p['wait_seconds'],
-                'refresh':p['refresh'],'offline':p['offline'],'index_id':p['index_id'],'block_ids':p['block_ids']}
+                'refresh':p['refresh'],'offline':p['offline'],'index_id':p['index_id'],'block_ids':p['block_ids'],
+                'workflow_id':p['workflow_id']}
             return consumer.start(value,**request)
         if action=='run-resume': return consumer.resume(value,p['wait_seconds'])
         return consumer.status(value)
@@ -102,7 +107,7 @@ def execute(reader,action,value='',**options):
 
 def from_namespace(reader,args):
     keys=('state','query','limit','cursor','task','title','new_task','priority','reason','revision','payload',
-          'refresh','index','offline','complete',*CORE_FIELDS)
+          'refresh','index','offline','complete','workflow_id','include_common',*CORE_FIELDS)
     if getattr(args,'deliver',False): raise ReaderError('Task operations do not send messages')
     return execute(reader,args.action,args.value,**{k:getattr(args,k) for k in keys if hasattr(args,k)
                                                    and not (k == 'state' and getattr(args,k) is None)})

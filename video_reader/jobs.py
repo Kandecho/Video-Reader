@@ -1,7 +1,7 @@
 """Component-owned local jobs shared by CLI/MCP; status never takes a media lock."""
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 import inspect
 import math
@@ -15,10 +15,10 @@ import uuid
 
 from filelock import FileLock, Timeout
 from .common import ReaderError, digest, read_json, write_json
+from .job_worker import OPERATIONS, operation_handler
 
 CURRENT = ContextVar('video_reader_job', default=None)
 TERMINAL = {'completed', 'failed', 'interrupted'}
-OPERATIONS = {'open', 'read', 'transcript', 'continue_read', 'content', 'consume_task', 'observe_visual'}
 
 
 def execution_identity(reader):
@@ -62,6 +62,7 @@ class Jobs:
         self.reader = reader
         self.root = reader.cache / '_jobs'
         self.root.mkdir(parents=True, exist_ok=True)
+        self.active_root = self.root / '_active'
 
     def path(self, job_id):
         import re
@@ -73,20 +74,41 @@ class Jobs:
         self.path(job_id)  # Validate before constructing either lock pathname.
         # Serialize observers only. Otherwise an observer probing a free owner
         # lock can be mistaken for a worker by a simultaneous status query.
-        with FileLock(str(self.root / (job_id + '.status.lock')), timeout=2):
+        with self._status_lock(job_id, timeout=2):
             return self._status(job_id)
 
+    def _status_lock(self, job_id, *, timeout):
+        return FileLock(str(self.root / (job_id + '.status.lock')), timeout=timeout)
+
+    def _discard_active_marker(self, job_id):
+        # The state is authoritative. A Windows access conflict may leave a
+        # stale marker for a later active() call to discard.
+        with suppress(PermissionError):
+            (self.active_root / job_id).unlink(missing_ok=True)
+
     def write_state(self, job_id, value):
-        self.path(job_id)
+        path = self.path(job_id)
         # Windows may deny opening/replacing a file during an overlapping
         # atomic replacement. Observers and writers share this short IO lock;
         # it never guards video processing or waits for the media lock.
-        with FileLock(str(self.root / (job_id + '.status.lock')), timeout=10):
-            write_json(self.path(job_id), value)
+        with self._status_lock(job_id, timeout=10):
+            marker = self.active_root / job_id
+            terminal = value['status'] in TERMINAL
+            if not terminal and not marker.is_file():
+                self.active_root.mkdir(exist_ok=True)
+                # Publish the candidate before the state, while active() is
+                # excluded by the status lock. A partial write cannot hide a job.
+                marker.touch()
+            write_json(path, value)
+            if terminal:
+                self._discard_active_marker(job_id)
 
-    def _status(self, job_id):
+    def _status(self, job_id, *, active_only=False):
         path = self.path(job_id)
         if not path.is_file():
+            if active_only:
+                self._discard_active_marker(job_id)
+                return None
             raise ReaderError('Reader job not found in this component cache')
         now = time.time()
         owner = FileLock(str(self.root / (job_id + '.owner.lock')))
@@ -103,6 +125,10 @@ class Jobs:
                 alive = False
             finally:
                 owner.release()
+        if active_only and value['status'] in TERMINAL:
+            # Crash after writing final state, or a legacy detached writer.
+            self._discard_active_marker(job_id)
+            return None
         # A just-enqueued worker may not have acquired its ownership lock yet.
         if value['status'] not in TERMINAL and not alive and now-value['created_at'] > 10:
             if value['status'] == 'queued':
@@ -130,7 +156,7 @@ class Jobs:
             if 'session' in parameters:
                 raise ReaderError('Use session_id or session, not both')
             parameters['session'] = parameters.pop('session_id')
-        method = getattr(self.reader, operation)
+        method = operation_handler(self.reader, operation)
         try:
             bound = inspect.signature(method).bind(**parameters)
         except TypeError as exc:
@@ -218,20 +244,48 @@ class Jobs:
         paths = [p for p in paths if not p.name.endswith('.result.json')][:20]
         return {'jobs': [self.status(p.stem) for p in paths]}
 
+    def _refresh_active_jobs(self):
+        # Older MCP/CLI processes still publish through this deduplication
+        # index. Observe it under the same lock without rereading job history.
+        with FileLock(str(self.root / '.index.lock'), timeout=10):
+            index = self.root / 'active.json'
+            observed = self.active_root / 'index.json'
+            try:
+                info = index.stat()
+            except FileNotFoundError:
+                signature = None
+            else:
+                signature = [info.st_ino, info.st_mtime_ns, info.st_size]
+            previous = read_json(observed) if observed.is_file() else None
+            if previous is not None and previous['signature'] == signature:
+                return
+            ids = set(read_json(index).values()) if signature is not None else set()
+            if previous is None:
+                paths = (path for path in self.root.glob('j_*.json') if not path.name.endswith('.result.json'))
+            else:
+                paths = (self.path(job_id) for job_id in ids.difference(previous['job_ids']))
+            self.active_root.mkdir(exist_ok=True)
+            for path in paths:
+                with self._status_lock(path.stem, timeout=10):
+                    marker = self.active_root / path.stem
+                    if not marker.is_file() and path.is_file() and read_json(path).get('status') not in TERMINAL:
+                        marker.touch()
+            write_json(observed, {'signature': signature, 'job_ids': sorted(ids)})
+
     def active(self, *, exclude=None):
         """All nonterminal jobs, without the display list's twenty-item limit."""
         excluded = {exclude} if isinstance(exclude, str) else set(exclude or ())
         current = CURRENT.get()
         if current:
             excluded.add(current.job_id)
+        self._refresh_active_jobs()
         active = []
-        for path in self.root.glob('j_*.json'):
-            if path.name.endswith('.result.json') or path.stem in excluded:
+        for marker in self.active_root.glob('j_*'):
+            if marker.name in excluded:
                 continue
-            if read_json(path).get('status') in TERMINAL:
-                continue
-            state = self.status(path.stem)
-            if state['status'] not in TERMINAL:
+            with self._status_lock(marker.name, timeout=2):
+                state = self._status(marker.name, active_only=True)
+            if state and state['status'] not in TERMINAL:
                 active.append(state)
         return active
 
@@ -276,7 +330,8 @@ class Running:
                     raise ReaderError('Job execution configuration/account changed; reload the caller and start an explicit new request')
                 self.update('initializing', status='running', worker_pid=os.getpid())
                 thread.start()
-                result = getattr(self.store.reader, self.value['operation'])(**self.value['parameters'])
+                handler = operation_handler(self.store.reader, self.value['operation'])
+                result = handler(**self.value['parameters'])
                 self.update('saving_result')
                 write_json(self.store.root / (self.job_id + '.result.json'), result)
                 self.update('completed', status='completed', finished_at=time.time(), waiting_for=None)

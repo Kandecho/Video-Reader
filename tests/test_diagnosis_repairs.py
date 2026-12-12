@@ -88,6 +88,8 @@ class PreviewRepairTests(unittest.TestCase):
 
 class AcquisitionRepairTests(unittest.TestCase):
     error='python.exe failed (1): ERROR: Unable to download webpage: The read operation timed out'
+    short_read=('python.exe failed (1): ERROR: Unable to download webpage: '
+                '28227 bytes read (caused by <IncompleteRead: 28227 bytes read>)')
 
     def test_metadata_only_recovers_once_with_identical_command(self):
         with patch('video_reader.sources.run',side_effect=[ReaderError(self.error),'{}']) as call:
@@ -97,14 +99,25 @@ class AcquisitionRepairTests(unittest.TestCase):
         self.assertEqual(call.call_args_list[0],call.call_args_list[1])
         self.assertIn('timed out',diagnostics['attempts'][0]['message'])
 
+    def test_metadata_short_read_uses_the_same_single_retry(self):
+        with patch('video_reader.sources.run',side_effect=[ReaderError(self.short_read),'{}']) as call:
+            info,diagnostics=sources.metadata_info(['same','command'],{})
+        self.assertEqual(info,{})
+        self.assertEqual(call.call_count,2)
+        self.assertEqual(call.call_args_list[0],call.call_args_list[1])
+        self.assertEqual(diagnostics['retry_count'],1)
+        self.assertTrue(diagnostics['attempts'][0]['transient_webpage_error'])
+
     def test_recovery_exhaustion_is_structured_and_nontransient_is_not_retried(self):
         with patch('video_reader.sources.run',side_effect=ReaderError(self.error)) as call:
             with self.assertRaises(sources.AcquisitionError) as caught:sources.metadata_info(['command'],{})
         self.assertEqual(call.call_count,2)
         self.assertEqual(caught.exception.code,'SOURCE_METADATA_FAILED')
         self.assertEqual(len(caught.exception.details['attempts']),2)
-        for message in ('HTTP Error 403','platform_daily_budget_exhausted','Unable to extract initial state'):
-            with patch('video_reader.sources.run',side_effect=ReaderError(message)) as call:
+        blocked_errors=(self.short_read+' HTTP Error 403','platform_daily_budget_exhausted',
+                        'Unable to extract initial state','Unable to download video data: IncompleteRead')
+        for message in blocked_errors:
+            with self.subTest(message=message),patch('video_reader.sources.run',side_effect=ReaderError(message)) as call:
                 with self.assertRaises(sources.AcquisitionError):sources.metadata_info(['command'],{})
                 self.assertEqual(call.call_count,1)
 

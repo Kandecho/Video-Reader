@@ -2,7 +2,7 @@
 
 本页供直接调用命令或工具时查阅。第一次安装和连接助手，请从[首次使用](getting-started.md)开始；模型、登录和文件位置见[安装与配置](installation.md)。完整导航见[文档首页](README.md)。
 
-当前核心为 0.10.0rc6，本地生成的宿主接入文件版本为 0.5.9（已发布为 0.5.5）。
+当前核心为 0.10.0rc6，本地生成的宿主接入文件版本为 0.5.16（已发布为 0.5.5）。
 
 ## 联网保护与临时退避（2026-11-12）
 
@@ -45,7 +45,7 @@ CLI 需要对组件 cache、auth 状态目录有适当写权限。更新后重�
 
 ## 局部视觉短会话
 
-`video_tasks(action="visual-start", item_id=SESSION_ID, parameters_json=...)` 让独立宿主观察已打开视频的局部源图，主会话只收到文字证据。参数为同会话的有效 index_id、具体 request、1–6 项 `frames=[{"timestamp_seconds":397,"width":1920,"region":[0,0,1,1]}]`；width/region 可省，wait_seconds 为 0..30。保留返回的 job_id，用 video_job 查询及取结果。每次使用既有配置新建宿主调用，不加 ASR、新模型、队列修改或发送。
+`video_visual_observe(session_id=SESSION_ID, ...)` 让独立宿主观察已打开视频的局部源图，主会话只收到文字证据。参数为同会话的有效 index_id、具体 request、1–6 项 `frames=[{"timestamp_seconds":397,"width":1920,"region":[0,0,1,1]}]`，width/region 可省，wait_seconds 为 0..30。保留返回的 job_id，用 video_job 查询及取结果。旧的 `video_tasks` 的 `visual-start` 动作可继续使用。
 
 结果区分画面原文、直接观察和推断，保留来源/分 P、时间、帧哈希、裁剪、修订、观察者和疑点；主会话须归因于该观察者，不能声称亲自看过像素。追问可传最多 4 条有效且同目录/修订的 prior_observation_ids，只复用文字引用，不附旧图。`visual-show` 查询 observation_id 及材料有效性；显式 `visual-frame` 按记录的 image_refs.revisit 参数取当时冻结的原像素/裁剪，须实际查看，失效材料或改动像素会拒绝回看。
 
@@ -106,7 +106,13 @@ AI 字幕和 ASR 在未校对时默认用本地 OCR 比对当前返回页；已�
 
 `prepare` 可带 `--start/--end`，已处理完该区间即可校对，不要求先转写全片。读取每页和必要上下文后，将返回的 `review_scope` 原样复制进 commit payload；提交可据此确定范围。`scope_review.complete` 仅表示区间审阅完成，`review.complete` 仍表示全片。补读其他区间保留已存校对，新段落或原文变化的段落仍待审；区间材料变化会拒绝旧提交。省略范围保持原有全片契约。
 
-`prepare` 返回 `snapshot_id`、`base_revision` 和分页段落；`commit` 保存最小文字差异、证据及已审阅 ID，包含无需修改的段落。完整 payload 见 `skill/SKILL.md`。语境、标题、同一会话的实际返回帧、带来源术语和已完成复听均可引用。字幕与独立 ASR 分别校对，不混用缓存；术语仅属于本片。`issues` 可记录未解决项，默认正文保留 `review_uncertain`；空 note 可撤销疑点。原文相同的 correction 可撤销先前修改。每次提交保留历史，旧 revision/snapshot 会被拒绝。
+`prepare` 返回 `snapshot_id`、`base_revision` 和分页段落；`commit` 保存最小文字差异、证据及已审阅 ID，包含无需修改的段落。payload 示例见下方。语境、标题、同一会话的实际返回帧、带来源术语和已完成复听均可引用。字幕与独立 ASR 分别校对，不混用缓存；术语仅属于本片。`issues` 可记录未解决项，默认正文保留 `review_uncertain`；空 note 可撤销疑点。原文相同的 correction 可撤销先前修改。每次提交保留历史，旧 revision/snapshot 会被拒绝。
+
+```json
+{"snapshot_id":"FROM_PREPARE","base_revision":0,"reviewed_segment_ids":["ID"],"corrections":[{"segment_id":"ID","original":"RAW_UTTERANCE","corrected_text":"FAITHFUL_CORRECTION","reason":"SOURCE_REASON","evidence":[{"kind":"frame","path":"RETURNED_FRAME_PATH"}]}],"terms":[]}
+```
+
+定向 prepare 还须原样复制完整 `review_scope`，例如 `{"start":780.0,"end":1040.0,"material_snapshot_id":"FROM_PREPARE"}`，不能重建该材料ID。其它证据形式为 `{"kind":"context","segment_ids":["ID","NEIGHBOR_ID"]}`、`{"kind":"title"}`、`{"kind":"relisten","job_id":"COMPLETED_ID"}`、`{"kind":"term","term_id":"SAVED_TERM_ID"}`。术语形式为 `{text,evidence:[...]}`；帧必须是同一session实际返回的源图。行为要求以[同源生成契约](workflow-contract.md)的review主题为准，本文维护接口与示例。
 
 原始字幕、ASR 不覆盖。全部 Whisper 词时间和概率保存在会话里，`words` 始终对齐 `raw_text`；校对字词沿用原段落的起止时间，不伪称重新字级对齐。校对完成度、语音处理覆盖度与准确性分别报告。校对不是摘要，不能删句、改写作者观点或按全局同音字表替换。
 
@@ -201,11 +207,11 @@ Python 包和已验证版本在 `requirements-runtime-windows.txt`：包含 MCP 
 
 CLI 与两个 MCP 在进程入口显式将标准输入、输出和错误流设为 UTF-8，复用同一个配置函数。不要依赖 `PYTHONIOENCODING`：当前 `-I` 启动会忽略 `PYTHON*` 环境变量。修复覆盖转写日志中的中文和连接号，避免宿主按 UTF-8 读取 GBK 后关闭日志管道。已运行的旧 MCP 需重连才能加载；不改变 Windows 全局编码。见 UTF-8 修复验收（本地证据：`validation/utf8-20261027/report.txt`）。
 
-`mcp-config.json` 含当前安装路径的启动配置，交给其他宿主接入即可。本地默认 21 工具（已发布资产仍 20）：`video_job`、`video_search`、`video_discover`、`video_uploader_videos`、`video_preview`、`video_preview_batch`、`video_open`、`video_read`、`video_transcript`、`video_review`、`video_relisten`、`bilibili_login`、`video_continue`、`video_frame`、`video_sound`、`video_export`、`video_youtube_status`、`video_comments`、`video_danmaku`、`video_tasks`、`video_content`。目录、词法候选、storyboard 与历史笔记回查见[内容参考](content-index.md)。通用任务见[任务参考](tasks.md)。评论、楼中楼和弹幕分页见[材料参考](material-reference.md)。更新工具列表后，需要重启已连接的 MCP 进程。
+`mcp-config.json` 含当前安装路径的启动配置，交给其他宿主接入即可。当前源码的 Reader MCP 提供 23 个工具，新增 `video_task_run`、`video_visual_observe` 两个带参数类型的启动入口，原 `video_tasks` 仍支持全部任务动作。目录、词法候选、storyboard 与历史笔记回查见[内容参考](content-index.md)。通用任务见[任务参考](tasks.md)。评论、楼中楼和弹幕分页见[材料参考](material-reference.md)。更新工具列表后，需要重启已连接的 MCP 进程。
 
-## Codex / Claude Code 薄插件 0.5.9
+## Codex / Claude Code 薄插件 0.5.16
 
-共享核心版本为 0.10.0rc6，本地生成适配器版本为 0.5.9（已发布资产仍为 0.5.5）。插件仅含清单、双 MCP 启动配置、两个分工明确的 Skill 和短说明，每端 5 文件。源码、`.venv`、Qwen 环境、模型、凭据和缓存仍在安装目录，不复制进插件。共用磁盘数据，不是共用单个内存进程；Qwen 仍错峰使用。
+共享核心版本为 0.10.0rc6，本地生成适配器版本为 0.5.16（已发布资产仍为 0.5.5）。插件仅含清单、双 MCP 启动配置、两个分工明确的 Skill 和短说明，每端 5 文件。源码、`.venv`、Qwen 环境、模型、凭据和缓存仍在安装目录，不复制进插件。共用磁盘数据，不是共用单个内存进程；Qwen 仍错峰使用。
 
 包名保留 `video-reader@video-reader-local`，包含 `video-reader` / `scroll-agent` 两个独立 MCP。两个 Skill 分别为 `$video-reader:video-read` 与 `$video-reader:scroll-agent`；自然语言也可自动路由。生成成功不表示某个宿主已经安装或启用；以宿主查询结果为准。更新后重新连接 MCP 才加载新的工具表，日推脚本不依赖这个会话。
 
@@ -224,7 +230,7 @@ claude plugin install 'video-reader@video-reader-local' --scope user
 
 显式技能入口为 `/video-reader:video-read`。本轮没有准备公共商店发布材料。
 
-`skill/SKILL.md` 是唯一阅读流程源稿，`scroll-skill/SKILL.md` 是个人工作流源稿。`tools/build_plugins.py` 将它同步到两个包，并把 CLI 回退位置改为共享核心的绝对路径，不从插件缓存推算核心位置。两端清单和目录规则分别适配；源码生成目录在 `integrations/codex` 和 `integrations/claude`。
+`skill/SKILL.md` 维护阅读入口和操作参考路由，`scroll-skill/SKILL.md` 维护个人工作流。通用行为只在 `video_reader/reading_policy.py` 维护，场景方法只在 `reading_tasks/workflows.py` 维护；`tools/build_plugins.py` 从它们生成短入口及 `docs/workflow-contract.md` 阅读视图，再生成双端薄包并替换共享核心绝对位置。两端清单分别适配，生成目录为 `integrations/codex` 和 `integrations/claude`。修改通用行为后运行构建，不另改生成视图或插件缓存。
 
 ```powershell
 & 'D:\IA\apps\video-reader\.venv\Scripts\python.exe' 'D:\IA\apps\video-reader\tools\build_plugins.py'
@@ -237,6 +243,8 @@ Codex 插件调用超时为 3600 秒，Claude 为 3600000 毫秒；不是 Qwen �
 ## 平台配置与云端选项
 
 `config.json` 的路径均相对该配置文件。Bilibili、YouTube 与通用 yt-dlp 来源可在 `platforms` 下分别配置清晰度、字幕语言和显式 Cookie 文件。裸 BV 默认 P1，带 `p` 的链接使用正确分 P 与 CID，超出范围会报错。
+
+省略 `platforms.bilibili.height` 或设为 `null` 时，组件登录经核验有效后，正式下载选取当前账号可用的最高画质。登录状态未核实时沿用 720p 选流规则。配置整数可沿用指定高度的选流方式。最高画质使用独立的媒体缓存，旧会话可继续按原会话 ID 读取。原生预览帧的大小由平台缩略图规格决定。
 
 默认使用组件自己的 B 站 Web 扫码会话。二维码在本机生成，不发送到二维码转换网站。用户用目标账号的 B 站 App 扫码后，登录 Cookie 和刷新凭据保存在 `auth/bilibili/credential.json`；`cookies.txt` 为 yt-dlp 兼容副本。`auth/` 已加入 Git 忽略。文件含登录凭据，应只在本机由本用户使用；工具结果和普通日志不返回这些内容。
 
@@ -275,7 +283,7 @@ Gemini 仅保留为可选入口。需要使用时，用户显式将本组件 `co
 
 ## 阅读流程说明
 
-身份：当前 0.10.0rc6 工作区 / 本地薄插件 0.5.9 的操作参考。2026-10-29 已确认及时回答、关键疑点深入的体验，见 [决定](decisions.md)。下文说明现有工具机制；源码 Skill/MCP 与生成薄适配器已同步及时回答的行为；全片逐段校对不再是每次回答的前置条件。默认新时序 OCR 关闭，文字阅读只复用已有核验；temporal=true、verify=true 或 evidence 视图按需核查。不要把工具的校对保存能力等同于 Reader 会独立产出语义校对稿。
+身份：当前 0.10.0rc6 工作区 / 本地生成薄适配器 0.5.16 的操作参考。2026-10-29 已确认及时回答、关键疑点深入的体验，见 [决定](decisions.md)。下文说明现有工具机制；源码 Skill/MCP 与生成薄适配器已同步及时回答的行为；全片逐段校对不再是每次回答的前置条件。默认新时序 OCR 关闭，文字阅读只复用已有核验；temporal=true、verify=true 或 evidence 视图按需核查。不要把工具的校对保存能力等同于 Reader 会独立产出语义校对稿。
 
 使用入口见 [README](../README.md)，现有操作步骤见 [阅读 Skill](../skill/SKILL.md)；历史计数和测试范围回到对应验收。
 
@@ -285,7 +293,9 @@ Gemini 仅保留为可选入口。需要使用时，用户显式将本组件 `co
 
 `text_status=unverified_candidate` 表示可疑机器识别原文；`recognition_assessment` 与 source_processed 处理覆盖分开。Qwen 的 `alignment_unresolved` / `unplaced_candidates` 保留 raw_text、input_range、owner_range、raw_alignment，不制造归属时间；该状态不等于声学无人声，尚存候选时 review.complete 为 false。处理过的旧缓存直接派生这些字段，原 profile、段 ID 与校对历史不变。新动态游标绑定诊断变化，旧冻结页仍可读。
 
-元数据获取新增 extracting_source_metadata / retrying_source_metadata 阶段，仅明确网页瞬时超时或断连恢复一次；限制、预算耗尽和暂停不自动恢复。最终 AcquisitionError / job.error.details 保留 stage 与 attempts，成功也保留 acquisition.metadata_extraction 的恢复记录。下载前重新核对 B 站 part/CID。预览会在缓存写入前检查索引与图格，在线旁路旧坏缓存并至多一次有界重取；离线保留缺口。
+元数据获取新增 extracting_source_metadata / retrying_source_metadata 阶段，仅对明确的网页瞬时超时、断连或响应未读完整尝试恢复一次；限制、预算耗尽和暂停不自动恢复。最终 AcquisitionError / job.error.details 保留 stage 与 attempts，成功也保留 acquisition.metadata_extraction 的恢复记录。下载前重新核对 B 站 part/CID。预览会在缓存写入前检查索引与图格，在线旁路旧坏缓存并至多一次有界重取；离线保留缺口。
+
+B 站媒体下载通过 yt-dlp 请求不超过 2 MiB 的有限字节区间，以兼容会拒绝无 Range 或无结束位置请求的 CDN。yt-dlp 按已有部分文件长度计算续传范围，仍走共享请求账本和平台保护。原生预览和媒体下载共用账号网络锁，遇到锁等待时先等同账号的联网步骤结束再接续。
 
 Windows 状态读写共享 job 的短时 .status.lock，包括启动失败兜底，避免读 JSON 与原子替换交错。它不持有视频材料锁。详见 [修复验收](../validation/diagnosis-repairs-20261031/report-source.md)。续期不在本轮验证范围。
 

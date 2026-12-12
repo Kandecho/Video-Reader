@@ -14,7 +14,7 @@ Scroll 消费 Reader 材料，负责个人账号流及记录；通用任务/结�
 & 'D:\IA\apps\video-reader\scroll.ps1' forget '记忆ID'
 ```
 
-命令由 Agent 代为执行。CLI 单轮用临时 `codex exec --ephemeral`，沿用用户 Codex 模型及登录，不创建用户可见聊天。评估器不加载宿主技能或插件、不调用工具，默认 300 秒超时；失败留档，不换模型。Claude Code 的交互式选片直接用同一 MCP，不需要另一套核心或这个 Codex 执行器。
+命令由 Agent 代为执行。CLI 单轮默认用临时 `codex exec --ephemeral`，沿用用户 Codex 模型及登录。也可明确配置 Claude Code 执行器，见[独立执行宿主](tasks.md#独立执行宿主)。评估器默认 300 秒超时，失败留档。交互式选片可直接用同一 MCP。
 
 记忆采用标准库 SQLite + FTS5 trigram，位于 `data/agent/memory.sqlite3`，无需数据库服务或向量模型。兴趣、用户反馈与 Agent 观察分开，按账号隔离，可查、去重和删除。每轮 JSON 与简短 Markdown 在 `data/agent/rounds/<账号域>/<轮次>/`，引用共享媒体，不复制视频；缓存、预览、已读、已推荐分开。
 

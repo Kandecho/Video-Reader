@@ -91,6 +91,79 @@ class AuditFixTests(unittest.TestCase):
         finally:
             CURRENT.reset(token)
 
+    def test_active_jobs_migrate_legacy_states_and_skip_finished_history(self):
+        now = time.time()
+        fields = {'created_at': now, 'heartbeat_at': now, 'progress_at': now,
+                  'stage_started_at': now, 'stage': 'initializing'}
+        legacy = 'j_' + '1'*24
+        completed = 'j_' + '2'*24
+        new = 'j_' + '3'*24
+        orphan = 'j_' + '4'*24
+        write_json(self.jobs.path(legacy), {**fields, 'job_id': legacy, 'status': 'queued'})
+        write_json(self.jobs.path(completed), {**fields, 'job_id': completed, 'status': 'completed'})
+        write_json(self.jobs.path(orphan), {**fields, 'job_id': orphan, 'status': 'running',
+                                           'created_at': now-30})
+        self.assertEqual([state['job_id'] for state in self.jobs.active()], [legacy])
+
+        # A detached process started before the upgrade can still write its
+        # final status without removing the marker.
+        write_json(self.jobs.path(legacy), {**fields, 'job_id': legacy, 'status': 'failed'})
+        self.jobs.write_state(new, {**fields, 'job_id': new, 'status': 'queued'})
+        reopened = Jobs(self.reader)
+        with patch('video_reader.jobs.read_json', wraps=read_json) as read:
+            self.assertEqual([state['job_id'] for state in reopened.active()], [new])
+            self.assertNotIn(self.jobs.path(completed), [entry.args[0] for entry in read.call_args_list])
+            read.reset_mock()
+            self.assertEqual([state['job_id'] for state in reopened.active()], [new])
+            self.assertCountEqual([entry.args[0] for entry in read.call_args_list
+                                   if entry.args[0].parent == self.jobs.root],
+                                  [self.jobs.path(new), self.jobs.path(orphan)])
+        self.assertEqual(self.jobs.status(legacy)['status'], 'failed')
+        self.jobs.write_state(new, {**fields, 'job_id': new, 'status': 'completed'})
+        self.assertEqual(reopened.active(), [])
+        self.assertEqual(self.jobs.status(new)['status'], 'completed')
+
+    def test_active_jobs_find_an_older_clients_new_indexed_job(self):
+        now = time.time()
+        fields = {'created_at': now, 'heartbeat_at': now, 'progress_at': now,
+                  'stage_started_at': now, 'stage': 'starting_worker'}
+        old = 'j_' + '1'*24
+        legacy = 'j_' + '2'*24
+        index = self.jobs.root / 'active.json'
+        write_json(self.jobs.path(old), {**fields, 'job_id': old, 'status': 'completed'})
+        write_json(index, {'old_request': old})
+        self.assertEqual(self.jobs.active(), [])
+
+        # Pre-upgrade Jobs.start wrote just these two files, even when the
+        # worker is queued and hasn't executed any post-upgrade code yet.
+        write_json(self.jobs.path(legacy), {**fields, 'job_id': legacy, 'status': 'queued'})
+        write_json(index, {'old_request': old, 'legacy_request': legacy})
+        with patch('video_reader.jobs.read_json', wraps=read_json) as read:
+            self.assertEqual([state['job_id'] for state in Jobs(self.reader).active()], [legacy])
+            self.assertNotIn(self.jobs.path(old), [entry.args[0] for entry in read.call_args_list])
+            read.reset_mock()
+            self.assertEqual([state['job_id'] for state in Jobs(self.reader).active()], [legacy])
+            self.assertNotIn(index, [entry.args[0] for entry in read.call_args_list])
+
+    def test_worker_dispatches_saved_task_operations_using_original_parameters(self):
+        with patch('video_reader.jobs.subprocess.Popen'):
+            consume = self.reader.job('start', operation='consume_task', parameters={'run_id': 'original-run'})
+            observation = self.reader.job('start', operation='observe_visual', parameters={
+                'session_id': 'session', 'index_id': 'index', 'request': 'look', 'frames': []})
+            with self.assertRaises(ReaderError):
+                self.reader.job('start', operation='consume_task', parameters={'extra': 'bad'})
+        with patch('reading_tasks.consume.Consumer') as consumer, patch('reading_tasks.visual.Visual') as visual:
+            consumer.return_value.execute.return_value = {'run': 'resumed'}
+            visual.return_value.execute.return_value = {'observation': 'saved'}
+            for state in (consume, observation):
+                Running(Jobs(self.reader), state['job_id']).run()
+            consumer.assert_called_once_with(self.reader)
+            consumer.return_value.execute.assert_called_once_with('original-run')
+            visual.assert_called_once_with(self.reader)
+            visual.return_value.execute.assert_called_once_with('session', 'index', 'look', [], None)
+        self.assertEqual(self.jobs.result(consume['job_id'])['run'], 'resumed')
+        self.assertEqual(self.jobs.result(observation['job_id'])['observation'], 'saved')
+
     def material(self):
         frames = []
         for index in range(2):

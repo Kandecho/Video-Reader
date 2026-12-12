@@ -21,7 +21,8 @@ class SourceDistributionTests(unittest.TestCase):
             candidate.build(output)
             manifest = json.loads((output / 'candidate-manifest.json').read_text(encoding='utf-8'))
             for name in ('reading_tasks/catalog_view.html', 'tests/catalog_links.cjs',
-                         'docs/workflow-contract.html'):
+                         'docs/workflow-contract.html', 'planning/roadmap-20261021-source.md',
+                         'validation/dsh-community-20261105/report-source.md'):
                 self.assertIn(name, manifest['files'])
             # Import only the candidate core, so the installed source tree cannot
             # hide a missing runtime template in the archive.

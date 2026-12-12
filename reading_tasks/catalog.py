@@ -106,6 +106,7 @@ class Catalog:
         return {'scope': self.queue.scope, 'task_metadata': {
                     item_id: metadata(note) for item_id, note in value.get('task_metadata', {}).items()},
                 'source_metadata': value.get('source_metadata', {}),
+                'metadata_after': value.get('metadata_after', {}),
                 'metadata_updated': value.get('metadata_updated', {}), 'views': value.get('views', []),
                 'task_goal_tasks': value.get('task_goal_tasks', {}),
                 'task_description_tasks': value.get('task_description_tasks', {}),
@@ -113,7 +114,7 @@ class Catalog:
                     *value.get('description_history', []),
                     *(note.get('task_description') for note in value.get('task_metadata', {}).values())])}
 
-    def _options(self, saved, options, task_ids):
+    def _options(self, saved, options, task_ids, last_result_id):
         if options is None:
             return saved
         if not isinstance(options, dict) or set(options) - {'task_metadata', 'source_metadata', 'views'}:
@@ -123,6 +124,8 @@ class Catalog:
             raise ReaderError('Catalog metadata needs tasks in this library')
         for item_id, value in annotations.items():
             saved['task_metadata'][item_id] = {**saved['task_metadata'].get(item_id, {}), **metadata(value)}
+            # A wall clock tick can span multiple writes. Remember which SQLite rows this edit followed.
+            saved['metadata_after'].setdefault(item_id, {}).update(dict.fromkeys(value, last_result_id))
             saved['metadata_updated'].setdefault(item_id, {}).update({key: time.time() for key in value})
             for field in ('task_goal', 'task_description'):
                 if field in value:
@@ -276,7 +279,7 @@ class Catalog:
         grouped, checks, followup_checks, all_tasks = {}, {}, {}, []
         for task in tasks:
             results = by_task.get(task['id'], [])
-            annotation, annotation_times = {}, {}
+            annotation, annotation_times, annotation_ids = {}, {}, {}
             for result in results:
                 if isinstance(result.get('catalog'), dict):
                     result_metadata = metadata(result['catalog'])
@@ -284,11 +287,17 @@ class Catalog:
                         result_metadata.pop('task_goal', None)
                         result_metadata.pop('task_description', None)
                     annotation.update(result_metadata)
+                    annotation_ids.update(dict.fromkeys(result_metadata, result['id']))
                     annotation_times.update({key: result['created_at'] for key in result_metadata})
             for key, value in saved['task_metadata'].get(task['id'], {}).items():
                 if key in ('task_goal', 'task_description') and saved[key + '_tasks'].get(task['id']) != task['task']:
                     continue
-                if saved['metadata_updated'].get(task['id'], {}).get(key, 0) >= annotation_times.get(key, 0):
+                after = saved['metadata_after'].get(task['id'], {}).get(key)
+                if after is None:  # Metadata from earlier versions only had timestamps.
+                    newer = saved['metadata_updated'].get(task['id'], {}).get(key, 0) >= annotation_times.get(key, 0)
+                else:
+                    newer = after >= annotation_ids.get(key, 0)
+                if newer:
                     annotation[key] = value
             projected = []
             for result in results:
@@ -402,7 +411,8 @@ class Catalog:
     def build(self, options=None):
         with self._lock():
             tasks, records, followup_history, task_types = self._records()
-            saved = self._options(self._saved(), options, {t['id']: t['task'] for t in tasks})
+            saved = self._options(self._saved(), options, {t['id']: t['task'] for t in tasks},
+                                  records[-1]['id'] if records else 0)
             saved = self._source_options(saved, options, {task['canonical'] for task in tasks})
             snapshot = self._project(tasks, records, saved, followup_history, task_types)
             saved['description_history'] = snapshot['description_history']

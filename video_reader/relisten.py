@@ -26,7 +26,10 @@ def stop(process):
                     process.kill()
         else:
             import signal
-            os.killpg(process.pid, signal.SIGKILL)
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
         if process.poll() is None:
             process.kill()
         process.wait(timeout=10)

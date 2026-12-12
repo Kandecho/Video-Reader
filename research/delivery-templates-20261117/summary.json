@@ -1,0 +1,26 @@
+{
+  "date": "2026-11-17",
+  "scope": "delivery_content_templates_prompts_and_postprocessing",
+  "repositories": {
+    "BiliNote": {
+      "repository": "JefferyHcool/BiliNote",
+      "commit": "90940fde4d224d0f69ad99674f4af0a1ea52d3c4",
+      "reference": "master verified at inspection",
+      "source_manifest": "local-only data/delivery-reference-20261117/bilinote/source-manifest.json"
+    },
+    "VideoToNo": {
+      "repository": "like-attract/video-to-note",
+      "commit": "4fa35b87fc003b3a6f55a12976b24fc1cfdb2de6",
+      "reference": "v1.4.8",
+      "source_manifest": "local-only data/delivery-reference-20261117/videotono/manifest.json"
+    }
+  },
+  "findings": {
+    "BiliNote": "base content prompt plus optional format modules and style text; screenshot markers are replaced by backend code",
+    "VideoToNo": "faithful and detailed share body prompts; detailed appends separate analysis; long notes use section writing and code assembly",
+    "not_equivalent": ["style label and complete content template", "export format and reorganization of content", "screenshot option and semantic image placement", "static implementation and verified runtime behavior"]
+  },
+  "third_party_application_executed": false,
+  "third_party_credentials_read": false,
+  "production_execution_code_changed": false
+}

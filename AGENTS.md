@@ -1,13 +1,13 @@
 # Video Reader 项目入口
 
-身份：正式安装 `D:/IA/apps/video-reader` 的读取、维护与协作入口。
+Video Reader 是本地视频资料库和按需工具集。协作时核对源码、实际安装、宿主进程和发布资产各自的版本。
 
 ## 接续与按需读取
 
-- 接续开发先读 [handoff](docs/handoff.md)，再按 [知识路由](docs/registry.md) 找当前决定和路线。交接是快照，历史报告中的“下一步”不自动授权实施。
-- 对齐目的和取舍读 [决定记录](docs/decisions.md)；当前能力、缺口及后续方向只在 [路线](planning/roadmap-20261021-source.md) 主维护。
-- 实际读片使用 [阅读 Skill](skill/SKILL.md) 和 [操作参考](docs/reader-reference.md)。及时回答与按疑点深入的体验已于 2026-11-04 同步至源码 Skill、MCP 及生成适配器；默认复用已有核验，新 OCR 按需请求。全片逐段校对不作为每次回答的前置条件，完整观察与校对状态仍须如实表达。
-- Scroll 日试用规则与依赖只在 [daily-trial](docs/daily-trial.md) 维护。查状态用 status / 日记录，不为了验收触发发送。
+- 接续开发先读[当前交接](docs/handoff.md)，再按[知识路由](docs/registry.md)查适用依据。目的与取舍见[决定记录](docs/decisions.md)，能力、缺口与后续方向见[路线](planning/roadmap-20261021-source.md)。
+- 读片查[阅读 Skill](skill/SKILL.md)和[操作参考](docs/reader-reference.md)，按当前问题取得证据并如实报告观察与校对范围。
+- 完成可留存的阅读笔记时，按[笔记位置](docs/tasks.md#笔记位置)保存正文和附件。
+- 维护个人工作流时，分别查[日推试用](docs/daily-trial.md)、[Inbox 与队列](docs/inbox-queue.md)和[后台收件与阅读](docs/background-consumption.md)的状态入口及授权。涉及实际收件、调度或投递的验证按各自授权范围执行。
 
 ## 已确认边界
 
@@ -27,4 +27,4 @@ Reader / 通用任务 / Scroll 源码分域，两套 MCP 共享安装、模型�
 
 README 维护用途和入口，路线维护状态与方向，决定记录维护有效取舍，registry 只定位。历史研究和验收保留适用日期/版本；重复的旧进展移出当前入口，证据保持可回查。
 
-按变更运行相关检查；通过后不反复扩测。Superpowers 仅在用户明确要求时使用。
+按变更运行[贡献指南中的检查](CONTRIBUTING.md)，涉及入口或宿主时从实际消费者复验。接手者把新的事实、决定和待办写回上述主维护处，职责、位置或读取条件变化时同步知识路由。Superpowers 仅在用户明确要求时使用。

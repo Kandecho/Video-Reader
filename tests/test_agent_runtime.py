@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 import json
 import os
+import signal
 from pathlib import Path
 import subprocess
 from unittest.mock import Mock, patch
@@ -140,6 +141,17 @@ class ImageContractTests(AgentFixture):
 
 
 class HostTests(AgentFixture):
+    def test_daily_reuse_rejects_backend_switch_before_assessment(self):
+        packet = {'run_id': 'round_' + 'a' * 32, 'status': 'prepared',
+                  'previews': [self.material], 'account_scope': self.agent.scope}
+        self.agent.memory.save_run(packet['run_id'], 'prepared', packet)
+        self.agent.options['host']['backend'] = 'claude_cli'
+        with patch.object(self.agent, '_prepare_daily', return_value=packet), \
+                patch.object(agent_host, 'decide') as decide:
+            with self.assertRaisesRegex(ReaderError, 'host backend changed'):
+                self.agent.run(daily=True)
+        decide.assert_not_called()
+
     def test_explicit_host_path_is_preserved(self):
         executable = Path(subprocess.__file__)
         with patch('scroll_agent.host.shutil.which') as search:
@@ -213,15 +225,16 @@ class HostTests(AgentFixture):
     def test_timeout_stops_only_the_spawned_host(self):
         directory = self.root / 'round'
         directory.mkdir()
-        process = Mock(pid=424242)
+        process = Mock(pid=424242, returncode=None)
         process.communicate.side_effect = subprocess.TimeoutExpired('codex', 1)
         options = {**self.agent.options['host'], 'executable': str(Path(subprocess.__file__))}
         with patch('scroll_agent.host.subprocess.Popen', return_value=process), \
                 patch('scroll_agent.host.subprocess.run') as terminate, \
+                patch('video_reader.host_runtime.os.killpg', create=True) as kill_group, \
                 patch('scroll_agent.host.model_options', return_value=[]), \
                 self.assertRaisesRegex(ReaderError, 'timed out'):
             agent_host.decide({'previews': []}, directory, options)
         if agent_host.os.name == 'nt':
             self.assertEqual(terminate.call_args.args[0], ['taskkill', '/PID', '424242', '/T', '/F'])
         else:
-            process.kill.assert_called_once()
+            kill_group.assert_called_once_with(424242, signal.SIGKILL)

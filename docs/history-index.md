@@ -2,6 +2,14 @@
 
 身份：按需回查证据，不承担当前状态与下一步。历史记录中的版本、阶段和建议按当时理解；现行入口见 [registry](registry.md)。
 
+## 2026-11-16 至 11-18 开发证据
+
+- 同期开发交接（本机记录 `history/handoff-20261116-to-20261117.md`）保留回归基线、适配器更新和各轮实验及修正的先后关系。
+- 11 月 18 日外部审查（本机记录 `review/brief-20261118.md`）提出可移植运行与基础设施问题，当时的建议按[现行实施与待验范围](handoff.md#11-月-18-日可移植运行与基础设施减负)核对。
+- [11 月 13 日路线阅读快照](../planning/roadmap-20261021.html)保留当时的可视化路线。现行安排见[路线源稿](../planning/roadmap-20261021-source.md)。
+- 方法专用性调查（本机记录 `../research/workflow-specialization-20261117/report-source.md`）、生产验证（本机记录 `../validation/workflow-production-20261117/report-source.md`）和笔记输入审计（本机记录 `../validation/note-workflow-20261117/input-token-audit.md`）保存各自的证据和样本限制。
+- [目录成果链接修正](../validation/catalog-links-20261115/README.md)和[推送前回归](../validation/prepush-20261116/README.md)用于追溯维护基线。
+
 ## 调查与真实案例
 
 | 知识或职责 | 位置 | 何时读取 |

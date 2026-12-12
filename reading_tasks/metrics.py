@@ -11,9 +11,12 @@ from video_reader.common import read_json, write_json
 
 
 TOKEN_FIELDS = ('input_tokens','cached_input_tokens','output_tokens')
+OPTIONAL_TOKEN_FIELDS = ('cache_write_input_tokens','reasoning_output_tokens')
+REPORTED_TOKEN_FIELDS = TOKEN_FIELDS+OPTIONAL_TOKEN_FIELDS
 
 
 def reported_usage(path):
+    """Preserve reported counters; optional fields do not change legacy completeness."""
     turns = []
     if Path(path).is_file():
         with Path(path).open(encoding='utf-8',errors='replace') as stream:
@@ -27,11 +30,13 @@ def reported_usage(path):
                 usage = event.get('usage')
                 usage = usage if isinstance(usage,dict) else {}
                 turns.append({key:usage.get(key) if type(usage.get(key)) is int and usage[key]>=0 else None
-                              for key in TOKEN_FIELDS})
+                              for key in REPORTED_TOKEN_FIELDS})
     return {'reported_turns':len(turns),'reported_usage':{
         key:sum(t[key] for t in turns if t[key] is not None) if any(t[key] is not None for t in turns) else None
-        for key in TOKEN_FIELDS},
-        'usage_complete':bool(turns) and all(t[key] is not None for t in turns for key in TOKEN_FIELDS)}
+        for key in REPORTED_TOKEN_FIELDS},
+        'usage_complete':bool(turns) and all(t[key] is not None for t in turns for key in TOKEN_FIELDS),
+        'optional_usage_complete':{key:bool(turns) and all(t[key] is not None for t in turns)
+            for key in OPTIONAL_TOKEN_FIELDS}}
 
 
 @contextmanager
@@ -48,7 +53,8 @@ def attempt(directory,attempt_id,packet,kind,prompt,options):
         'prompt_characters':len(prompt),'prompt_bytes':len(prompt.encode('utf-8')),
         'configured_model':options.get('model'),'images':frames,
         'model_request_count':None,'model_context_image_occurrences':None,
-        'reported_usage':{key:None for key in TOKEN_FIELDS},'usage_complete':False,'reported_turns':0}
+        'reported_usage':{key:None for key in REPORTED_TOKEN_FIELDS},'usage_complete':False,'reported_turns':0,
+        'optional_usage_complete':{key:False for key in OPTIONAL_TOKEN_FIELDS}}
     path = Path(directory)/'metrics.json'
     write_json(path,record)
     started = time.monotonic()
@@ -94,8 +100,11 @@ def summary(directory,state):
         'prompt_bytes':sum(r['prompt_bytes'] for r in records),
         'image_attachments':len(images),'unique_image_sha256':len({f['sha256'] for f in images}),
         'image_attachment_bytes':sum(f['bytes'] for f in images),
-        'reported_usage':{key:sum(r['reported_usage'][key] for r in records if r['reported_usage'][key] is not None)
-            if any(r['reported_usage'][key] is not None for r in records) else None for key in TOKEN_FIELDS},
+        'reported_usage':{key:sum(r['reported_usage'][key] for r in records if r['reported_usage'].get(key) is not None)
+            if any(r['reported_usage'].get(key) is not None for r in records) else None for key in REPORTED_TOKEN_FIELDS},
         'usage_complete':bool(records) and not unmeasured and all(r['usage_complete'] and r['status']=='returned' for r in records),
+        'optional_usage_complete':{key:bool(records) and not unmeasured and all(
+            r.get('optional_usage_complete',{}).get(key,False) and r['status']=='returned' for r in records)
+            for key in OPTIONAL_TOKEN_FIELDS},
         'model_request_count':None,'model_context_image_occurrences':None,
         'attempt_records':str(Path(directory)/'attempts')}

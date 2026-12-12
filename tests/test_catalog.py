@@ -210,6 +210,7 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaises(ReaderError):
             self.catalog.build({'views':[{'id':'bad','label':'bad','task_ids':[{}]}]})
 
+    @patch("time.time", lambda: 1000.0)
     def test_later_result_metadata_and_later_manual_metadata_take_precedence_per_field(self):
         item=self.item();self.result(item)
         self.catalog.build({'task_metadata':{item:{'retention':'轻量记录','title':'fixed title','purposes':['参考']}}})

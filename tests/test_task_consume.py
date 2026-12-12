@@ -71,6 +71,9 @@ class TaskConsumeTests(unittest.TestCase):
         self.assertEqual(result['task']['state'],'done')
         self.assertFalse(result['task']['latest_result']['full_video_verified'])
         self.assertTrue(Path(result['artifact']).is_file())
+        self.assertEqual(Path(result['artifact']).parent, self.consumer.store.directory/'notes')
+        self.assertTrue(Path(result['artifact']).name.startswith('Fixture ('))
+        self.assertFalse((self.consumer.directory(started['run_id'])/'reading-notes.md').exists())
         self.assertEqual(self.consumer.execute(started['run_id'])['status'],'completed')
         with self.consumer.store.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM task_results').fetchone()[0],1)
@@ -78,6 +81,21 @@ class TaskConsumeTests(unittest.TestCase):
         self.assertEqual(found['items'][0]['item_id'],self.item['id'])
         self.assertEqual(self.consumer.queue.list('all',query='superagent')['items'][0]['id'],self.item['id'])
         self.assertEqual(self.consumer.queue.search('保留源内容')['items'][0]['matched_fields'],['artifact_text'])
+
+    def test_resume_rejects_backend_switch_for_legacy_and_new_runs(self):
+        run = self.consumer.start(self.item['id'])['run_id']
+        state = self.consumer.load(run)
+        self.assertEqual(state['host_backend'], 'codex_cli')
+        options = self.reader.config['agent']['host']
+        options['backend'] = 'claude_cli'
+        with self.assertRaisesRegex(ReaderError, 'backend changed'):
+            self.consumer.resume(run)
+        state.pop('host_backend')
+        self.consumer.save(state)
+        with self.assertRaisesRegex(ReaderError, 'backend changed'):
+            self.consumer.resume(run)
+        options.pop('backend')
+        self.consumer.validate_resume(run)
 
     def test_question_outcome_is_registered_without_forcing_a_note_file(self):
         self.consumer.queue.update(self.item['id'],task='这个示例为何按职责拆分？')
@@ -98,8 +116,9 @@ class TaskConsumeTests(unittest.TestCase):
         self.assertIn('业务编排',result['task']['latest_result']['answer']['text'])
         self.assertFalse((self.consumer.directory(run)/'reading-notes.md').exists())
         self.assertIn('notes',self.consumer.load(run)['final']['response'])
-        self.assertIn('retention levels',prompts[0])
-        self.assertIn('不能用读完视频或写Markdown替代',prompts[0])
+        supplied=json.loads(prompts[0].split('\n',1)[1])['common_contract']
+        self.assertEqual(supplied,self.consumer.load(run)['common_contract'])
+        self.assertIn('delivery',[topic['id'] for topic in supplied['topics']])
 
     def test_partial_answer_keeps_task_pending_even_if_host_claimed_satisfaction(self):
         run=self.consumer.start(self.item['id'])['run_id']

@@ -21,6 +21,8 @@ vision = ["rapidocr-onnxruntime==1.4.4"]
 video-reader = "video_reader.cli:main"
 video-reader-mcp = "video_reader.mcp_server:main"
 video-tasks = "reading_tasks.cli:main"
+scroll-agent = "scroll_agent.cli:main"
+scroll-agent-mcp = "scroll_agent.mcp_server:main"
 
 [tool.setuptools.packages.find]
 include = ["video_reader*", "scroll_agent*", "reading_tasks*"]

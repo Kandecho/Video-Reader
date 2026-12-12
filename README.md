@@ -14,7 +14,7 @@ Video Reader 提供字幕、语音和画面材料，通过 MCP 接入 Codex、Cl
 
 还可以按主题找 B 站视频、预览分镜，以及按需读取评论、回复和弹幕。长视频可以分次阅读，已取得的材料可继续使用。
 
-整包还包含**通用队列与历史**、**Scroll 个人工作流**。Scroll 可给组件单独登录 B 站小号，使用小号首页推荐，与主号收发授权私信、接收转发视频并入队。这些能力已有真实使用；定时工作流等仍在试用，常驻收件和持续后台阅读尚未接入。详见[能力状态](docs/capabilities.md)。
+整包还包含通用队列与历史，以及可选的 Scroll 个人工作流。Scroll 提供独立的 B 站组件登录、个人推荐、授权收件和投递。各项功能的发布范围及本地试用状态见[能力状态](docs/capabilities.md)。
 
 ## 开始使用
 
@@ -37,24 +37,14 @@ Video Reader 提供字幕、语音和画面材料，通过 MCP 接入 Codex、Cl
 
 本版的已知限制和验证范围见 [发布说明](RELEASE_NOTES.md)。
 
-## 按需要查文档
+## 常用文档
 
-| 你想做什么 | 从这里开始 |
-|---|---|
-| 第一次安装、接入助手、读一条视频 | [首次使用](docs/getting-started.md) |
-| 在 DSH 中安装整包薄适配 | [DSH 接入](docs/dsh.md) |
-| 从 DSH 插件索引发现本项目 | [发现与收录](docs/discovery.md) · [开放插件市场条目](https://dshopen.org/zh/plugins/dsh-video-reader/) |
-| 使用 MCPB 接入包、在官方目录查询 | [MCP Registry](docs/mcp-registry.md) |
-| 区分可用能力、试用部分与未完成项 | [能力状态](docs/capabilities.md) |
-| 设置模型、登录或调整文件位置 | [安装与配置](docs/installation.md) |
-| 查命令、工具参数、续读和导出 | [CLI 与 MCP 参考](docs/reader-reference.md) |
-| 管理待读视频、附言和结果 | [队列与历史](docs/tasks.md) |
-| 查看任务与成果，按状态、类型筛选并回查要求与处置 | [本地任务目录](docs/master-catalog.md)（当前源码能力） |
-| 使用个人推荐、私信收件和授权投递 | [Scroll](docs/scroll-reference.md) |
-| 报告问题或参与开发 | [贡献与复现](CONTRIBUTING.md) |
-| 了解开发顺序与阶段验收 | [开发路线](planning/roadmap-20261021-source.md) |
+- [安装、模型和平台登录](docs/installation.md)
+- [CLI 与 MCP 参考](docs/reader-reference.md)
+- [通用队列与历史](docs/tasks.md)
+- [Scroll 个人工作流](docs/scroll-reference.md)
 
-Scroll 可按需使用，普通读片无需配置个人投递。[文档首页](docs/README.md)列出完整入口；与 dsh-bili-scroll 等实现的不同侧重见[相关项目](docs/related-projects.md)。
+DSH、MCPB、任务目录和开发维护入口见[完整文档](docs/README.md)。
 
 ## 许可
 

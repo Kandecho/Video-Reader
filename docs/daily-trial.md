@@ -18,20 +18,11 @@
 
 只改变选片策略。通用阅读、可选深读、显式偏好、反馈记忆和原有普通选片入口保留。个人判断、已预览和完整读过仍分开。
 
-## 三类职责，两套 MCP
+## 与其它工作流的关系
 
-| 组件 | 职责 | MCP |
-|---|---|---|
-| Video Reader | 通用搜索、热门、轻预览、读取、转写、校对、复听及组件登录 | 本地 `video-reader` 21 个工具，含 video_tasks / video_content；已发布资产 20 个 |
-| Scroll Agent | 个人工作流：账号流策略、记忆、Inbox、日记录和投递，通用任务保留兼容适配 | 本地 8 个工具，新增独立授权的 scroll_background；已发布资产 7 个 |
+日推按本页自己的规则选片、阅读和投递。按主题找片或普通视频阅读见 [Reader 操作](reader-reference.md)，通用队列和结果见[任务参考](tasks.md)。两套 MCP 的职责和当期适配器版本见[架构](architecture.md)与 [MCP 参考](reader-reference.md)。
 
-“帮我挑两条视频”是通用自然语言请求，不需要固定品牌口令。普通主题选片可直接用 Reader；个人首页、偏好与日常投递由 Scroll Agent 编排，Reader 是其默认组件。
-
-通用队列/任务历史在 reading_tasks，私信历史留在 Scroll Inbox；源码中的 scroll_agent 依赖 reading_tasks 与 video_reader。Reader MCP、预览及 transport 不导入 Scroll Agent，不创建其 SQLite；读取组件的 transport 默认只读，只有 Scroll Agent 显式允许私信端点。两个 MCP 都使用同一 `.venv`、配置、模型、凭据及材料，不把自身作为远程 MCP 再绕调用一层。
-
-当前薄插件 0.5.5 将两个独立 MCP 与两个明确分工的 Skill 组合安装，每端 5 个小文件。可单独使用 Reader，不要求启用个人工作流。旧 `video_agent` / `video_memory` 已从 Reader MCP 移除，改由 Scroll MCP 提供；旧 `run.ps1 agent ...` 仅保留惰性 CLI 兼容桥，日常入口为 `scroll.ps1`。
-
-2026-11-04 新增的[Inbox/队列](inbox-queue.md)不在本日推任务中轮询。11 月 6 日用户另行授权[后台收件与阅读](background-consumption.md)，使用独立任务；本日试用规则和 20:00 任务不变。上方“不监听私信”是日试用规则。
+[Inbox 与队列](inbox-queue.md)及[后台收件与阅读](background-consumption.md)有独立授权和状态入口。日推暂停不决定这两条通路的状态。
 
 ## 外部依赖与运行条件
 

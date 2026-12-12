@@ -2,7 +2,7 @@
 
 本页供开发和维护时定位当前决定、实现与历史证据。安装和日常使用请从 [文档首页](README.md)或[首次使用](getting-started.md)开始。
 
-身份：只定位主维护处和读取条件，更新于 2026-11-14。当前事实与历史证据分开读取；历史报告不自动生成新任务。
+身份：只定位主维护处和读取条件。当前事实与历史证据分开读取；历史报告不自动生成新任务。
 
 ## 当前任务入口
 
@@ -10,8 +10,8 @@
 |---|---|---|
 | 目的与直接使用 | [README](../README.md) | 理解 Reader 服务什么、怎样调用 |
 | 有效决定与未决事项 | [decisions](decisions.md) | 查响应速度、初校职责、既有边界及本次授权 |
-| 当前能力、缺口、阶段顺序与验收 | [路线源稿](../planning/roadmap-20261021-source.md)、[当前待办](../planning/roadmap-20261021-source.md#f-下一阶段与验收)、[阅读版](../planning/roadmap-20261021.html) | 已完成安排移至[阶段 5 后快照](../planning/roadmap-through-stage5-20261106.md)；实施证据见[阶段 1](../validation/stage1-interaction-20261106/report-source.md)、[阶段 2](../validation/stage2-reliability-20261106/report-source.md)、[阶段 3/4](../validation/stage34-content-consumption-20261106/report-source.md)及[阶段 5](../validation/stage5-reading-support-20261106/report-source.md)；具体摩擦持续登记，相关阶段穿插修正；安装与发现贯穿维护 |
-| 当前接续 | [handoff](handoff.md) | 下一次先读；定位当前阶段及可复用样本，旧批次日志从历史索引回查 |
+| 当前能力、缺口、阶段顺序与验收 | [路线源稿](../planning/roadmap-20261021-source.md)、[当前待办](../planning/roadmap-20261021-source.md#f-下一阶段与验收) | 已完成安排移至[阶段 5 后快照](../planning/roadmap-through-stage5-20261106.md)；实施证据见[阶段 1](../validation/stage1-interaction-20261106/report-source.md)、[阶段 2](../validation/stage2-reliability-20261106/report-source.md)、[阶段 3/4](../validation/stage34-content-consumption-20261106/report-source.md)及[阶段 5](../validation/stage5-reading-support-20261106/report-source.md)；具体摩擦持续登记，相关阶段穿插修正；安装与发现贯穿维护 |
+| 当前接续 | [交接](handoff.md) | 开发接手先核对源码、安装、验证和待接续范围；旧批次证据从历史索引回查 |
 | 日语局部校对小试 | [记录与边界](../validation/japanese-proofreading-20261112/README.md) | 54秒、14源图、7处字词更正、工具耗时及短窗漏句；relisten质量范围汇总15项检查通过，不作通用语音准确率或整体提速结论 |
 | 按块消费与尝试观测 | [功能与验证](../validation/selected-reading-20261109/README.md)、[任务用法](tasks.md#定向问题按块消费2026-11-09) | 2026-11-09 首批功能；显式选块、全量默认、修订/恢复、真实宿主充分性与未知指标；不作真实视频提速结论 |
 | 真实检验后的补证与跨包修复 | [修复与验证](../validation/consumer-context-20261109/README.md) | 局部补证、已接受证据接续、全局疑点整理；93 项检查、真实缓存视频与 MCP 重载验证 |
@@ -37,6 +37,8 @@
 | 内容目录与历史材料回查 | [content-index](content-index.md) | queue-search→原笔记/来源→时间块/词法候选→原段与源图；查修订与像素绑定、分页及未命中补看 |
 | 本地任务与成果目录 | [任务目录](master-catalog.md) | 正式v2：父任务状态与可复用类型筛选，描述与处置搜索；查共享封面、nullable字段维护、历史成果及批次投影 |
 | 材料、任务与最终交付契约 | [工作流契约](workflow-contract.md) | 先核原话与实际工作，三档留存独立于用途/读取/成品；按真实成果验收，不默认写笔记 |
+| 指定任务配方 | [任务操作](tasks.md#指定任务配方2026-11-17)、首批来源（本机记录 `../research/task-workflows-20261117/report-source.md`） | 当前 v5 含notes等4场景及7兼容ID，修复显式共同主题正文加载；通用行为按主题/角色同源披露，Scroll也只引用；run冻结适用共同层和方法 |
+| 历史配方试验 | [历史索引](history-index.md)、[决定及局限](decisions.md) | 查各轮差异及证据范围，私有试验原件只留本机 |
 | Reader 操作 | [reader-reference](reader-reference.md)、[阅读 Skill](../skill/SKILL.md) | 查工具、按疑点深入与校对提交；已同步及时回答，不把全片逐段校对作为每次答复前置 |
 | 联网保护与有期限退避 | [当前规则](reader-reference.md#联网保护与临时退避2026-11-12)、[验证](../validation/network-protection-20261112/README.md) | 默认不设日硬截断；共享统计/节流、请求重复/连续故障退避、平台暂停及原run等待恢复 |
 | 安装与当前发布 | [installation](installation.md)、[本批验收](../validation/release-20261104/report-source.md) | 查 MIT、公共依赖、干净安装、代表任务与本版发布事实；旧候选记录保留历史范围 |
@@ -49,7 +51,7 @@
 | 后台收件与消费 | [操作与参数](background-consumption.md)、[阶段 6 验证](../validation/stage6-background-20261106/report-source.md) | 查 09–23 点、独立入队 60 分钟 / 队列与临时重试 5 分钟、每日 3 条、资源等待与检查点；不与 20:00 日推混用 |
 | 首页首条日试用 | [daily-trial](daily-trial.md) | 查既有 20:00 Windows 任务、依赖及运行快照；实时状态另查 status |
 | YouTube Cookie | [安装与平台登录](installation.md#平台登录)、[平台参考](reader-reference.md#平台配置与云端选项) | 查配置方式、失效替换及长期维持缺口；私有位置保留本地，不把历史检查当当前登录证明 |
-| 双宿主薄插件 | [插件参考](reader-reference.md#codex--claude-code-薄插件-059) | 查共享核心、生成与安装；当前项目适配器0.5.9同步任务契约，实际安装与重载按宿主查询确认 |
+| 双宿主薄插件 | [插件参考](reader-reference.md#codex--claude-code-薄插件-0516) | 查共享核心、生成与安装；本地生成适配器0.5.16修复显式共同主题加载，实际安装与当前进程重载分别确认 |
 | 许可与第三方来源 | [LICENSE_REVIEW](../LICENSE_REVIEW.md)、[THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md) | 改依赖、整理源码候选或准备公开 |
 
 本轮诊断修复： [rc6 实施与真实复验](../validation/diagnosis-repairs-20261031/report-source.md)。

@@ -13,7 +13,7 @@ from video_reader.common import ReaderError,read_json,write_json
 from video_reader.reader import Reader
 from video_reader.bilibili_auth import BilibiliAuth
 from video_reader.platform import PlatformError
-from video_reader.reading_policy import READING_POLICY
+from video_reader.reading_policy import READING_POLICY, common_reference
 from scroll_agent.inbox import configured_sender
 from scroll_agent import reports
 from scroll_agent.memory import Memory
@@ -25,7 +25,7 @@ class IndependentTasks(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root=Path(self.temp.name)
+        self.root=Path(self.temp.name).resolve()
         self.config=self.root/'config.json'
         write_json(self.config,{'cache_dir':'cache','agent':{'directory':'agent'}})
         self.reader=Reader(self.config)
@@ -149,10 +149,13 @@ class IndependentTasks(unittest.TestCase):
 
     def test_reading_policy_is_shared_by_mcp_skill_and_generated_adapters(self):
         from video_reader import mcp_server
-        self.assertIn(READING_POLICY,mcp_server.mcp.instructions)
+        self.assertEqual(mcp_server.mcp.instructions.count(READING_POLICY),1)
         core=Path(__file__).resolve().parents[1]
-        self.assertIn(READING_POLICY,(core/'skill/SKILL.md').read_text(encoding='utf-8'))
-        from tools.build_plugins import build
+        source=(core/'skill/SKILL.md').read_text(encoding='utf-8')
+        self.assertNotIn(READING_POLICY,source)
+        self.assertIn('workflow-show',source)
+        from tools.build_plugins import build,ENTRY_MARKER
+        self.assertEqual(source.count(ENTRY_MARKER),1)
         # Render the real source Skills against an isolated core, never this installation.
         isolated=self.root/'plugin-core'
         for relative in ('.venv/Scripts/python.exe','launch_mcp.py','launch_scroll.py','run.ps1','config.json'):
@@ -164,8 +167,12 @@ class IndependentTasks(unittest.TestCase):
             target.parent.mkdir(parents=True,exist_ok=True)
             shutil.copyfile(core/relative,target)
         output=build(isolated)
+        self.assertEqual((isolated/'docs/workflow-contract.md').read_text(encoding='utf-8'),common_reference())
         for host in output['hosts'].values():
-            self.assertIn(READING_POLICY,(Path(host['plugin_root'])/'skills/video-read/SKILL.md').read_text(encoding='utf-8'))
+            skill=(Path(host['plugin_root'])/'skills/video-read/SKILL.md').read_text(encoding='utf-8')
+            self.assertEqual(skill.count(READING_POLICY),1)
+            self.assertNotIn(ENTRY_MARKER,skill)
+            self.assertNotIn('task_description',skill)
 
     def test_json_payloads_survive_fastmcp_argument_parsing(self):
         from mcp.server.fastmcp.utilities.func_metadata import func_metadata

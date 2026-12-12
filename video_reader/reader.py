@@ -23,7 +23,9 @@ def _watch_call(function, *args, **kwargs):
 class Reader:
     def __init__(self, config_path=None):
         self.config_path = configuration_path(config_path)
-        self.config = settings(config_path)
+        supplied = read_json(self.config_path) if self.config_path.is_file() else {}
+        self.config = settings(self.config_path, supplied=supplied)
+        self._bilibili_height_configured = 'height' in supplied.get('platforms', {}).get('bilibili', {})
         self.cache = Path(self.config["cache_dir"])
         self.cache.mkdir(parents=True, exist_ok=True)
 
@@ -71,14 +73,6 @@ class Reader:
         from .content import execute
         return execute(self, target, action, query, block_ids, source, context,
                        block_seconds, offset, limit, index_id, offline, refresh, _delivery)
-
-    def consume_task(self, run_id):
-        from reading_tasks.consume import Consumer
-        return Consumer(self).execute(run_id)
-
-    def observe_visual(self, session, index_id, request, frames, prior_observation_ids=None):
-        from reading_tasks.visual import Visual
-        return Visual(self).execute(session,index_id,request,frames,prior_observation_ids)
 
     def speech_index(self,session,source='auto',context=None):
         """Read-only identity/revision index for resumable consumers, without decoding or OCR."""
@@ -144,6 +138,13 @@ class Reader:
             from .bilibili_auth import BilibiliAuth
             report('checking_account')
             with BilibiliAuth(self.config).reader_profile(profile) as (io_profile, cache_profile, authentication):
+                default_height = profile.get('height')
+                # Keep the shared config stable across MCP and worker versions. Set the
+                # download and cache profiles together once login has been checked.
+                if default_height is None or (default_height == 720 and not self._bilibili_height_configured):
+                    height = None if (authentication or {}).get('authenticated') is True else 720
+                    io_profile = {**io_profile, 'height': height}
+                    cache_profile = {**cache_profile, 'height': height}
                 if resolved.get('shortlink'):
                     from .platform import Platform
                     resolved = sources.resolve(source, subtitles, shortlink_resolver=Platform(self.config).resolve_shortlink)
@@ -277,18 +278,19 @@ class Reader:
 
     def _cached_preview(self, platform, source, density, max_frames, make_sheet):
         """Reuse owned source material without ASR/OCR or another media download."""
+        from .catalog import find
         from .preview import controls, contact_sheet
         resolved = sources.resolve(source, shortlink_resolver=platform.resolve_shortlink)
         if resolved['platform'] != 'bilibili':
             return None
         count = controls(density, max_frames)
-        for manifest in self.cache.glob('v_*/manifest.json'):
+        canonical = resolved['canonical']
+        for material in find(self.cache, [canonical], scopes={canonical: platform.scope})[canonical]:
             try:
-                saved = read_json(manifest)
-                if (saved['source'].get('canonical') != resolved['canonical']
-                        or saved.get('authentication', {}).get('account_marker') != platform.scope):
+                data = self.load(material.session_id)
+                if (data['source'].get('canonical') != canonical
+                        or (data.get('authentication') or {}).get('account_marker') != platform.scope):
                     continue
-                data = self.load(saved['id'])
             except (ReaderError, OSError, ValueError, KeyError, TypeError):
                 continue
             duration = data['metadata']['duration_seconds']

@@ -203,7 +203,8 @@ def metadata_info(command, profile):
         except ReaderError as error:
             message = str(error)
             transient = ('Unable to download webpage' in message and any(value in message.lower()
-                for value in ('timed out', 'timeout', 'remote end closed', 'connection reset', 'connection aborted')))
+                for value in ('timed out', 'timeout', 'remote end closed', 'connection reset', 'connection aborted',
+                              'incompleteread')))
             restricted = any(value in message.lower() for value in ('platform_paused', 'budget_exhausted', 'platform_request_cooldown',
                 'http error 401', 'http error 403', 'http error 412', 'http error 429', 'rate limit', 'login required'))
             attempts.append({'attempt': attempt+1, 'status': 'failed', 'seconds': round(time.monotonic()-began, 3),
@@ -267,10 +268,17 @@ def acquire(source, directory, profile):
     write_json(info_path, info)
     record = directory / "download-path.jsonl"
     record.unlink(missing_ok=True)
-    height = int(profile.get("height", 720))
+    height = profile.get("height", 720)
+    if bili and height is None:
+        format_selector = 'bv*+ba/b'
+    else:
+        height = int(height)
+        format_selector = f'bv*[height<={height}]+ba/b[height<={height}]/b'
+    # Bilibili CDN nodes can reject missing or open-ended Range headers.
+    media_options = ['--http-chunk-size', '2M'] if bili else []
     from .jobs import report
     report('downloading_media')
-    network_run([*base, "--load-info-json", str(info_path), "-f", f"bv*[height<={height}]+ba/b[height<={height}]/b",
+    network_run([*base, *media_options, "--load-info-json", str(info_path), "-f", format_selector,
          "--merge-output-format", "mp4", "--no-write-subs", "--no-write-auto-subs", "--no-write-info-json",
          "--print-to-file", "after_move:%(filepath)j", str(record).replace("%", "%%")], profile, timeout=1800)
     lines = record.read_text(encoding="utf-8").splitlines()

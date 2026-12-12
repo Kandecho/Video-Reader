@@ -8,6 +8,9 @@ from .api import ACTIONS, from_namespace
 
 def task_options(parser):
     parser.add_argument('--task')
+    parser.add_argument('--workflow-id')
+    parser.add_argument('--no-common',dest='include_common',action='store_false',
+                        help='workflow-show: omit a scene\'s inherited shared guidance; explicit common guides keep their content')
     parser.add_argument('--title',default='')
     parser.add_argument('--state')
     parser.add_argument('--task-type',default=argparse.SUPPRESS)
