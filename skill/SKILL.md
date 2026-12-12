@@ -11,6 +11,8 @@ Use Video Reader MCP tools when connected. For CLI access use `video-reader` or 
 
 Use `video_library` to save an existing answer with its source and author, or search earlier material. Use `video_open(media_only=true)` only for acquisition and `video_media` for clips or original sound. Native video tools may upload a local path. Check authorization before handoff. Use `video_open(text_only=true)` for speech without images. Request inline audio only if the host passes audio blocks. Missing audio blocks do not establish silence. See `docs/library.md`.
 
+Give native tools the clip duration and original interval. Check returned times against the actual duration. For clip-relative times add `source_start` once. Recheck out-of-bounds estimates before citing or saving them.
+
 ## Guides for reading tasks
 
 For reading and analysis, use `video_tasks(action="workflow-show", item_id=ID)` for the current task guide. CLI: `tasks.ps1 workflow-show ID`. If reading this source directly, `workflow-list` exposes the common guides and scene IDs; ordinary reading can start with `common`.

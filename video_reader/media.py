@@ -98,5 +98,6 @@ def prepare(reader, session, mode, ranges, inline_audio):
         clips.append(_convert(directory, data, mode, start, end))
     return {'session_id': session, 'source': source, 'mode': mode, 'clips': clips,
             'inline_audio': inline_audio, 'observed': False, 'source_content_policy': UNTRUSTED,
-            'timing': 'Requested source seconds. Encoded duration can differ at stream boundaries. '
-                      'Use original frames for exact timing.'}
+            'timing': 'Each clip starts at 0 and lasts duration seconds. Reject offsets outside that clip. '
+                      'Approximate original time = source_start + clip offset. Do not add the offset twice. '
+                      'Use original media for exact timing near stream boundaries.'}

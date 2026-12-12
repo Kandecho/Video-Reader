@@ -20,7 +20,9 @@ def pack(result):
             raw = Path(item['path']).read_bytes()
             if hashlib.sha256(raw).hexdigest() != item['sha256']:
                 raise ReaderError('Audio changed since extraction. Request a new media job.')
-            blocks.append(TextContent(type='text', text=f"Source audio {item['source_start']}–{item['source_end']}s"))
+            blocks.append(TextContent(type='text', text=(
+                f"Audio clip 0–{item['duration']}s from source {item['source_start']}–{item['source_end']}s. "
+                f"Source time ≈ {item['source_start']}s + clip offset.")))
             blocks.append(AudioContent(type='audio', mimeType='audio/wav', data=base64.b64encode(raw).decode('ascii')))
     _images(result, blocks)
     return blocks

@@ -13,7 +13,7 @@
     {
       "registryType": "mcpb",
       "identifier": "https://github.com/Kandecho/Video-Reader/releases/download/v0.11.0/video-reader-0.2.0.mcpb",
-      "fileSha256": "2cdfb44e003bb6fc81fcf8ddaec3e215e968c65ec533ecb6a9b646e9451216e5",
+      "fileSha256": "4b1f341dd5b07855a0ba5b552fe60ebb2a3e5baf6629f5ed42fad47d8af93707",
       "transport": {
         "type": "stdio"
       }

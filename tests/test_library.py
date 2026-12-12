@@ -216,6 +216,10 @@ class MediaTests(unittest.TestCase):
                                                                     'wait_seconds':20})
                 audio = [block for block in response.content if block.type == 'audio']
                 self.assertEqual(len(audio), 2, str(response.content)[:400])
+                labels = [b.text for b in response.content if b.type == 'text' and b.text.startswith('Audio clip')]
+                self.assertEqual(len(labels), 2)
+                self.assertIn('0–0.5s from source 0.25–0.75s', labels[0])
+                self.assertIn('0–1.0s from source 2.0–3.0s', labels[1])
                 with wave.open(io.BytesIO(base64.b64decode(audio[0].data))) as wav:
                     self.assertEqual(wav.getframerate(), 24000)
                     self.assertEqual(wav.getnframes(), 12000)

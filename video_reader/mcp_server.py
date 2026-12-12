@@ -91,6 +91,7 @@ def video_media(session_id: str, mode: str = 'original', ranges: list[MediaWindo
                 inline_audio: StrictBool = False, wait_seconds: float = 1) -> list[TextContent | ImageContent | AudioContent]:
     """Local media handoff. original returns a shared-disk path. clip converts to H.264 MP4, audio to WAV.
     Omit ranges for the full file, or request 1–16 start/end windows in source seconds.
+    Check each offset against its clip duration. Add source_start once to report original time.
     Only request inline_audio for a host accepting audio blocks (audio mode, <=60s total).
     Poll video_job result when pending. Files do not prove observation. No upload is performed.
     """

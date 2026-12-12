@@ -31,7 +31,9 @@ def build(destination, root=ROOT):
                 info = zipfile.ZipInfo(name, date_time=(2026, 11, 4, 0, 0, 0))
                 info.compress_type = zipfile.ZIP_DEFLATED
                 info.external_attr = 0o100644 << 16
-                bundle.writestr(info, path.read_bytes())
+                # All four members are text. Keep the published digest independent
+                # of Windows checkout line endings.
+                bundle.writestr(info, path.read_bytes().replace(b'\r\n', b'\n'))
         artifacts.append({'service': service, 'filename': archive.name,
                           'sha256': hashlib.sha256(archive.read_bytes()).hexdigest(),
                           'bytes': archive.stat().st_size, 'files': sorted(members)})

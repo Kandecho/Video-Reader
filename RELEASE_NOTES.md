@@ -19,6 +19,9 @@ Windows 的 DSH 和两个 MCPB 薄包版本为 0.2.0，均需先安装核心。C
 
 ## 实测范围
 
-Windows 通过合成视频验证原生音画读取、CLI 保存，以及 Codex CLI 和 DeepSeek DSH 通过 MCP 跨模型查回。宿主须能访问所交付的路径，发送到外部模型前请确认授权。原生音频块的接收能力依宿主而异。未运行 Claude Code，未验证第三方安装界面。
+- **Windows** 通过独立目录安装、CLI、MCP 和两份 MCPB 的 stdio 验证。Codex 原生工具读取合成音画后，CLI 保存结果，Codex CLI 与 DeepSeek DSH 跨模型查回。
+- **Ubuntu 和 macOS** 通过[干净安装和专项测试](https://github.com/Kandecho/Video-Reader/actions/workflows/portable.yml)，覆盖资料库、合成媒体、stdio 和运行目录。个人自动化仅提供 Windows 脚本。
+- **Antigravity** 的 Gemini 4 Neon 通过原生文件读取识别了合成 MP4 中的音画变化顺序。单独读取 WAV 时出现时间越界。工具现在同时标明片段时长和原片范围，引用前请核对。
+- 共享路径需宿主可访问，发送给外部模型前请确认授权。音频块的接收能力依宿主而异。OpenCode 本次未建立连接，未运行 Claude Code，未验证第三方安装界面。历史开发证据请在[完整仓库](https://github.com/Kandecho/Video-Reader/tree/v0.11.0)查看。
 
 [安装与平台说明](https://github.com/Kandecho/Video-Reader/blob/v0.11.0/docs/installation.md) · [11 月预发布说明](https://github.com/Kandecho/Video-Reader/blob/65c864c/RELEASE_NOTES.md)

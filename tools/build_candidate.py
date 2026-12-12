@@ -21,7 +21,7 @@ FILES = [
     'tools/install_scroll_task.ps1', 'tools/run_scroll_daily.ps1',
     'tools/manage_scroll_background.ps1', 'tools/run_scroll_background.ps1',
     'tools/scheduled_task_action.ps1', 'tools/run_scheduled_hidden.py',
-    'tools/build_dsh_index.py', 'discovery/dsh/index.json', 'discovery/dsh/README.md',
+    'tools/build_dsh_index.py', 'discovery/dsh/index.json', 'discovery/dsh/README.md', 'discovery/dsh/submissions.md',
     'tools/build_mcpb.py', 'adapters/mcpb/README.md', 'adapters/mcpb/launch.py',
     'adapters/mcpb/reader/manifest.json', 'adapters/mcpb/scroll/manifest.json',
     'discovery/mcp/reader.server.json', 'discovery/mcp/scroll.server.json',

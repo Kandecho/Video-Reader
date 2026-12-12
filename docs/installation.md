@@ -29,7 +29,7 @@
 
 ### 用 Python 启动核心
 
-在 Linux/macOS 的源码目录，可用 Python 虚拟环境尝试本地文件读取、通用任务和 MCP。先把 FFmpeg 和 ffprobe 加入 PATH，需要读取 YouTube 时另装 Node.js。以下是独立运行目录的示例。
+在 Linux/macOS 的源码目录，可用 Python 虚拟环境运行 CLI 和 MCP。Ubuntu 与 macOS 已验证独立安装、资料库、合成媒体和 stdio 交互。先把 FFmpeg 和 ffprobe 加入 PATH，需要读取 YouTube 时另装 Node.js。以下是独立运行目录的示例。
 
 ```sh
 python3.12 -m venv .venv

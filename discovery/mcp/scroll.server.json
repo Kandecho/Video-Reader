@@ -13,7 +13,7 @@
     {
       "registryType": "mcpb",
       "identifier": "https://github.com/Kandecho/Video-Reader/releases/download/v0.11.0/scroll-agent-0.2.0.mcpb",
-      "fileSha256": "94d0fd566bb7ff00a1ea9a24e42cb7ec6661c620a20ca62e82168d51633687bb",
+      "fileSha256": "454c9f23e48378e2e930dbe755190c530bf2c36e0dbde6d3c616afc6fb84fc6f",
       "transport": {
         "type": "stdio"
       }
