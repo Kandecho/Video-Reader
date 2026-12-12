@@ -52,7 +52,7 @@
 | 后台收件与消费 | [操作与参数](background-consumption.md)、[阶段 6 验证](../validation/stage6-background-20261106/report-source.md) | 查 09–23 点、独立入队 60 分钟 / 队列与临时重试 5 分钟、每日 3 条、资源等待与检查点；不与 20:00 日推混用 |
 | 首页首条日试用 | [daily-trial](daily-trial.md) | 查既有 20:00 Windows 任务、依赖及运行快照；实时状态另查 status |
 | YouTube Cookie | [安装与平台登录](installation.md#平台登录)、[平台参考](reader-reference.md#平台配置与云端选项) | 查配置方式、失效替换及长期维持缺口；私有位置保留本地，不把历史检查当当前登录证明 |
-| 双宿主薄插件 | [插件参考](reader-reference.md#codex--claude-code-薄插件-061) | 查共享核心、生成与安装；适配器 0.6.1，实际安装与当前进程重载分别确认 |
+| 双宿主薄插件 | [插件参考](reader-reference.md#codex--claude-code-薄插件-062) | 查共享核心、生成与安装；适配器 0.6.2，实际安装与当前进程重载分别确认 |
 | 许可与第三方来源 | [LICENSE_REVIEW](../LICENSE_REVIEW.md)、[THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md) | 改依赖、整理源码候选或准备公开 |
 
 本轮诊断修复： [rc6 实施与真实复验](../validation/diagnosis-repairs-20261031/report-source.md)。

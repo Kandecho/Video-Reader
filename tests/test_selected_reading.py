@@ -72,6 +72,13 @@ class SelectedReadingTests(unittest.TestCase):
         self.assertIsNone(coverage['metrics']['reported_usage']['input_tokens'])
         self.assertFalse(coverage['metrics']['usage_complete'])
 
+    def test_supplements_cannot_cross_unselected_block(self):
+        state = self.consumer.load(self.start((4,6)))
+        self.consumer._prepare_selected(state)
+        with patch.object(self.reader,'evidence_frames',side_effect=AssertionError('out of scope')):
+            with self.assertRaisesRegex(ReaderError,'outside selected'):
+                self.consumer._supplement_packet(state,[{'start':599,'end':721}],{})
+
     def test_full_default_keeps_all_blocks_and_synthesis(self):
         run = self.consumer.start(self.item['id'])['run_id']
         with patch('reading_tasks.consume.invoke',side_effect=self.response) as host:

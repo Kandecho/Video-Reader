@@ -12,9 +12,9 @@ if str(ROOT) not in sys.path:
 from video_reader.reading_policy import READING_POLICY, common_reference
 from reading_tasks.workflows import workflow_list
 
-VERSION = '0.6.1'
+VERSION = '0.6.2'
 MARKETPLACE = 'video-reader-local'
-CORE_NOTICE = ("Use Video Reader MCP tools when connected. For CLI access use `video-reader` or the installation's `run.ps1`. "
+CORE_NOTICE = ("For Reader operations use MCP when connected. For CLI access use `video-reader` or the installation's `run.ps1`. "
                "The source root is the parent directory of this `skill` directory.")
 SCROLL_NOTICE = 'Use the Scroll Agent MCP for personal workflows. The shared installation is the parent of this skill directory.'
 ENTRY_MARKER = '<!-- GENERATED_WORKFLOW_ENTRY -->'
@@ -72,7 +72,7 @@ def build(root=ROOT, *, config=None):
         scroll_command = f"{executable} -I {shlex.quote(str(root / 'launch_scroll.py'))}{config_arg}"
         task_command = f"{executable} -I {shlex.quote(str(root / 'launch_tasks.py'))}{config_arg}"
         shell = ''
-    location = (f"Use Video Reader MCP tools when connected. This thin plugin uses the shared core at `{root.as_posix()}`. "
+    location = (f"For Reader operations use MCP when connected. This thin plugin uses the shared core at `{root.as_posix()}`. "
                 f"For CLI fallback run `{reader_cli}`{shell}. "
                 "The plugin/cache directory is NOT the core. All relative CLI examples below refer to the shared core directory. "
                 "Never copy its models, runtime, auth or cache into this plugin. "
@@ -85,7 +85,7 @@ def build(root=ROOT, *, config=None):
     scroll_skill = scroll_source.replace(SCROLL_NOTICE,
         f'Use the Scroll Agent MCP for personal workflows. Shared installation: `{root.as_posix()}`. '
         f'CLI fallback: `{scroll_command} ...`{shell}. Never infer the core from the plugin cache.')
-    description = 'Local video library, speech, frames and media clips for agents. Scroll adds optional personal workflows.'
+    description = 'Use your own vision and hearing first. Get missing media or save and revisit work locally. Optional Scroll workflows.'
     write(root / 'docs/workflow-contract.md', common_reference())
     summary = {'version': VERSION, 'marketplace': MARKETPLACE, 'core_root': str(root),
                'config_path': str(config), 'hosts': {}}

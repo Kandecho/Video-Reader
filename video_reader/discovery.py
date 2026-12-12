@@ -170,4 +170,4 @@ def discover(reader, query=None, *, page=1, page_size=10, order='relevance',
             'items': items, 'returned_count': len(items), 'platform_count': len(raw_items), 'excluded': excluded,
             'authentication': authentication,
             'notice': 'Metadata only. Cached does not mean read. Filters apply to this platform page; '
-                      'an empty filtered page may still have next_page. Choose a candidate URL and call video_open. ' + UNTRUSTED}
+                      'an empty filtered page may still have next_page. Inspect actual media when metadata is insufficient. ' + UNTRUSTED}

@@ -57,7 +57,7 @@ CLI 需要对组件 cache、auth 状态目录有适当写权限。更新后重�
 
 ## 搜索、热门与轻预览
 
-没有视频链接时，Agent 可按主题调用 `video_search`，或用 `video_discover` 获取 B 站热门候选，选择后直接交给 `video_open`。复用组件自己的独立登录，不要求用户找链接。热门来自平台公共热门列表；基础版本尚未学习用户偏好。
+没有视频链接时，Agent 可按主题调用 `video_search`，或用 `video_discover` 获取 B 站热门候选，选定后优先用宿主可读的原件，缺原片时用 `video_open(media_only=true)`。复用组件自己的独立登录，不要求用户找链接。热门来自平台公共热门列表；基础版本尚未学习用户偏好。
 
 以下 PowerShell 命令从安装目录运行。
 
@@ -85,9 +85,9 @@ CLI 需要对组件 cache、auth 状态目录有适当写权限。更新后重�
 
 `coverage.complete` 表示指定音轨区间已处理，`missing_ranges` 给出缺口；它不表示所有页已被 Agent 阅读，也不表示识别正确。静音处理完成后无需重跑。ASR 保留解码与低置信词信息；概率并非事实正确率。`--context` 可提供不超过 1000 字符的术语提示；新 Whisper 解码不自动用标题，旧标题提示轨按兼容规则可回查。
 
-AI 字幕和 ASR 在未校对时默认用本地 OCR 比对当前返回页；已校对及定点返读的规则见“返读来源一致与按需 OCR”一节。两帧中近乎相同的整行文案可标出差异；`--view evidence` 展开独立的 `screen_candidate`、`raw_text` 和时间戳证据，默认正文只保留疑点标记。OCR 不覆盖原始记录；后续宿主校对单独保存。整片实测发现高置信且稳定的 OCR 仍可能漏字、错字，因此不能自动覆盖语音文字。`not_corroborated` 不等于已核准。宿主应查看重要冲突后形成回答。CC 默认不比对，可用 `--verify` 显式检查；`--no-verify` 跳过比对。
+AI 字幕和 ASR 的普通阅读仅复用已有 OCR 核对。按需补算和定点返读的规则见“返读来源一致与按需 OCR”一节。两帧中近乎相同的整行文案可标出差异；`--view evidence` 展开独立的 `screen_candidate`、`raw_text` 和时间戳证据，默认正文只保留疑点标记。OCR 不覆盖原始记录；后续宿主校对单独保存。整片实测发现高置信且稳定的 OCR 仍可能漏字、错字，因此不能自动覆盖语音文字。`not_corroborated` 不等于已核准。宿主应查看重要冲突后形成回答。CC 默认不比对，可用 `--verify` 显式检查；`--no-verify` 跳过比对。
 
-`read` 默认启用本地 OCR。大号数值或公式会以 2 帧/秒向后观察最多 10 秒，区分变化、局部稳定和未解决状态。普通抽帧可选用观察到稳定的后续画面，返回真实时间戳及原始帧路径；`--timestamps` 保留指定时刻的像素，另附 `temporal.stable_reference`。MCP 同时传递参考图片。`--no-temporal` 关闭本次分析。配置项是 `vision.enabled`、`vision.lookahead_seconds`、`asr.chunk_seconds`。
+`read` 默认不启动时序 OCR。显式指定 `temporal=true` 时，大号数值或公式会以 2 帧/秒向后观察最多 10 秒，区分变化、局部稳定和未解决状态。普通抽帧可选用观察到稳定的后续画面，返回真实时间戳及原始帧路径；`--timestamps` 保留指定时刻的像素，另附 `temporal.stable_reference`。MCP 同时传递参考图片。`--no-temporal` 关闭本次分析。配置项是 `vision.enabled`、`vision.lookahead_seconds`、`asr.chunk_seconds`。
 
 目前只追踪 OCR 可识别的大号数值和公式，不是通用动画结束检测。停留一秒不证明语义已结束；公式会继续检查整个局部窗口。窗口末尾仍变化或字段消失会保留未解决信息。长句对齐、没有烧录字幕、低清或花字仍可能无法自动纠错。不能将这些基础缺口仅归因于阅读策略。
 
@@ -95,9 +95,9 @@ AI 字幕和 ASR 在未校对时默认用本地 OCR 比对当前返回页；已�
 
 ## 忠实校对与按需披露
 
-语义校对由宿主 Agent 结合所处理范围及必要上下文完成，再用 `video_review` 保存校对稿。不额外要求云服务或笔记步骤。组件本身不内置另一个语言模型；现行 `skill/SKILL.md` / MCP instructions 要求宿主承担首次校对，尚未校对的文本明确标为 `pending`。调用普通 Python API 而不执行宿主校对流程，不会凭空生成校对稿。
+语义校对由宿主 Agent 结合所处理范围及必要上下文完成，再用 `video_review` 保存校对稿。不额外要求云服务或笔记步骤。组件本身不内置另一个语言模型；需要语义校对时由宿主承担，尚未校对的文本明确标为 `pending`。调用普通 Python API 而不执行宿主校对流程，不会凭空生成校对稿。
 
-默认 `transcript` 和 `read.speech` 只返回正文、时间、段落 ID、校对状态和必要疑点标记。已有校对稿优先使用校对文本；按需指定区间和 `--view evidence` 才展开原文、逐项修改及理由、原始词级时间/概率、OCR 对照和复听引用。`--view raw` 选择原文字面。证据仍不能解决问题时，继续取帧或 `relisten`；这减少后续返读和上下文输入，但不消除首次准备成本。必要语境不能省略；新体验是否需要先校对整个回答范围，属于下一步流程调整，不由 `review.complete` 自动决定。
+默认 `transcript` 和 `read.speech` 只返回正文、时间、段落 ID、校对状态和必要疑点标记。已有校对稿优先使用校对文本；按需指定区间和 `--view evidence` 才展开原文、逐项修改及理由、原始词级时间/概率、OCR 对照和复听引用。`--view raw` 选择原文字面。证据仍不能解决问题时，先看原图或听原声，需要独立识别结果时再用 `relisten`。这减少后续返读和上下文输入，但不消除首次准备成本。必要语境不能省略；新体验是否需要先校对整个回答范围，属于下一步流程调整，不由 `review.complete` 自动决定。
 
 ```powershell
 & '.\run.ps1' review prepare 'v_会话ID' --source asr
@@ -136,7 +136,7 @@ AI 字幕和 ASR 在未校对时默认用本地 OCR 比对当前返回页；已�
 & '.\run.ps1' read 'v_会话ID' --timestamps '270.8' --source asr --no-verify --no-temporal
 ```
 
-自动语音 OCR 的新规则：未校对的普通机器语音页仍计算缺少的核对；已校对的 reading/raw 正文只复用已有核对。显式时间戳取帧默认也只复用已有语音核对，不再顺带新扫整页语音。`verify=true` 或 `view=evidence` 可补算当前页缺少的机器语音核对，已有缓存继续复用。`verify=false` 则不调用语音 OCR。CC 仍需 `verify=true` 才开始核对，`vision.enabled=false` 仍关闭核对。
+普通 reading/raw 只复用已有语音 OCR 核对，待校对段也不会自动补算。显式时间戳取帧默认也只复用已有语音核对，不再顺带新扫整页语音。`verify=true` 或 `view=evidence` 可补算当前页缺少的机器语音核对，已有缓存继续复用。`verify=false` 则不调用语音 OCR。CC 仍需 `verify=true` 才开始核对，`vision.enabled=false` 仍关闭核对。
 
 返回的 `screen_verification`（`read` 内在 `speech` 下）说明策略及 computed/cached/skipped 段数。跳过不是通过，也不会将 pending 改成已校对；已有冲突和未解决疑点继续可见。请求原文、证据或修改来源时仍使用同一 source/context。`timestamps` 只选择画面，随附语音仍由 start/end 和分页决定；需要局部语音时显式限制区间。
 
@@ -202,7 +202,7 @@ CLI 与两个 MCP 在进程入口显式将标准输入、输出和错误流设�
 
 使用安装生成的 `.mcp.json` 或直接配置 `video-reader-mcp`。Reader MCP 提供 25 个工具，含 `video_library`、`video_media`，以及 `video_task_run`、`video_visual_observe` 两个带参数类型的启动入口，原 `video_tasks` 仍支持全部任务动作。目录、词法候选、storyboard 与历史笔记回查见[内容参考](content-index.md)。通用任务见[任务参考](tasks.md)。评论、楼中楼和弹幕分页见[材料参考](material-reference.md)。更新工具列表后，需要重启已连接的 MCP 进程。
 
-## Codex / Claude Code 薄插件 0.6.1
+## Codex / Claude Code 薄插件 0.6.2
 
 共享核心版本为 0.11.1。插件仅含清单、双 MCP 启动配置、两个分工明确的 Skill 和短说明，每端 5 文件。源码、`.venv`、Qwen 环境、模型、凭据和缓存仍在安装目录，不复制进插件。共用磁盘数据，不是共用单个内存进程；Qwen 仍错峰使用。
 
@@ -276,7 +276,7 @@ Gemini 仅保留为可选入口。需要使用时，用户显式将本组件 `co
 
 ## 阅读流程说明
 
-身份：当前 0.11.1 工作区 / 本地生成薄适配器 0.6.1 的操作参考。2026-10-29 已确认及时回答、关键疑点深入的体验，见 [决定](decisions.md)。下文说明现有工具机制；源码 Skill/MCP 与生成薄适配器已同步及时回答的行为；全片逐段校对不再是每次回答的前置条件。默认新时序 OCR 关闭，文字阅读只复用已有核验；temporal=true、verify=true 或 evidence 视图按需核查。不要把工具的校对保存能力等同于 Reader 会独立产出语义校对稿。
+身份：当前 0.11.1 工作区 / 本地生成薄适配器 0.6.2 的操作参考。2026-10-29 已确认及时回答、关键疑点深入的体验，见 [决定](decisions.md)。下文说明现有工具机制；源码 Skill/MCP 与生成薄适配器已同步及时回答的行为；全片逐段校对不再是每次回答的前置条件。默认新时序 OCR 关闭，文字阅读只复用已有核验；temporal=true、verify=true 或 evidence 视图按需核查。不要把工具的校对保存能力等同于 Reader 会独立产出语义校对稿。
 
 使用入口见 [README](../README.md)，现有操作步骤见 [阅读 Skill](../skill/SKILL.md)；历史计数和测试范围回到对应验收。
 

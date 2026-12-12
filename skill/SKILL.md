@@ -1,27 +1,30 @@
 ---
 name: video-read
-description: Save, find and reuse video notes, acquire originals or extract audio and video clips. Discover and read videos. Use for video topics, URLs, Bilibili BV IDs, comments, thread replies, danmaku or local videos. Returns timestamped images, speech and audience discussion; personal feed, memory and delivery belong to Scroll Agent.
+description: Use when you need missing source media, precise frames, original audio, captions, video search, comments, danmaku or a local video library. Read available images, audio and video directly with your own abilities first.
 ---
 
 # Video reading
 
-Use Video Reader MCP tools when connected. For CLI access use `video-reader` or the installation's `run.ps1`. The source root is the parent directory of this `skill` directory.
+## Start with what you can see and hear
 
-## Choose the smallest useful operation
+Use the original attachment, accessible file or existing answer directly when sufficient. Choose the smallest useful input. A screenshot can answer a layout question. Listen to the relevant passage for music or tone. Use moving footage for motion. Check permission before handing a file to a tool that may upload it. Use only modalities the host actually delivers.
 
-Use `video_library` to save an existing answer with its source and author, or search earlier material. Use `video_open(media_only=true)` only for acquisition and `video_media` for clips or original sound. Native video tools may upload a local path. Check authorization before handoff. Use `video_open(text_only=true)` for speech without images. Request inline audio only if the host passes audio blocks. Missing audio blocks do not establish silence. See `docs/library.md`.
+- Missing a source such as a Bilibili BV or YouTube URL? Get the original with `video_open(media_only=true)`. Reuse its session. Use `video_media` for an interval, audio, or an incompatible codec. Convert only when necessary.
+- Need a still? Use `video_read(timestamps=...)` and inspect the image. Need original sound? Use `video_media(mode="audio", inline_audio=true)` in an audio-capable host, up to 60 seconds per call. A path or missing audio block cannot establish silence.
+- Need words? Use existing captions or `video_open(text_only=true)`. Request transcription, OCR or measurements only for a specific gap or requested output.
+- Saving or retrieving work? Use `video_library` directly. Preserve the author, source, part and times. For an existing task, check its request and prior results before processing.
 
 Give native tools the clip duration and original interval. Check returned times against the actual duration. For clip-relative times add `source_start` once. Recheck out-of-bounds estimates before citing or saving them.
 
-## Guides for reading tasks
+## Optional guidance
 
-For reading and analysis, use `video_tasks(action="workflow-show", item_id=ID)` for the current task guide. CLI: `tasks.ps1 workflow-show ID`. If reading this source directly, `workflow-list` exposes the common guides and scene IDs; ordinary reading can start with `common`.
-
-The entry and short index below are generated from the shared core. They contain routing only; load the guide and operational reference needed for the task.
+Use `video_tasks(action="workflow-show", item_id=ID)` for a method when needed. CLI: `tasks.ps1 workflow-show ID`. For additional methods use `include_common=false`. Load `records` for task-store changes and `review` for semantic corrections. Personal workflows belong to Scroll Agent.
 
 <!-- GENERATED_WORKFLOW_ENTRY -->
 
 ## Operational references
+
+For Reader operations use MCP when connected. For CLI access use `video-reader` or the installation's `run.ps1`. The source root is the parent directory of this `skill` directory.
 
 References below live under the shared core, not the plugin/cache directory. Read the matching section when its operation is needed; tool descriptions provide the current signatures.
 

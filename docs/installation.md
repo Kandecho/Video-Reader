@@ -2,7 +2,7 @@
 
 第一次使用，请先看 [首次使用指南](getting-started.md)。本页供需要配置模型、平台登录、文件位置或迁移安装的用户查阅。更多入口见 [文档首页](README.md)。
 
-核心 0.11.1，Codex / Claude Code 薄适配器 0.6.1。Windows 用下面的脚本，Linux 和 macOS 见[Python 安装](#用-python-启动核心)。各平台验收范围见[发布说明](../RELEASE_NOTES.md)。
+当前源码生成 Codex / Claude Code 薄适配器 0.6.2。已发布的核心 0.11.1 附带 0.6.1 生成器。Windows 用下面的脚本，Linux 和 macOS 见[Python 安装](#用-python-启动核心)。各平台验收范围见[发布说明](../RELEASE_NOTES.md)。
 
 ## 基础安装与依赖
 

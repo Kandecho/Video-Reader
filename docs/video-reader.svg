@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="260" viewBox="0 0 1120 260" role="img" aria-labelledby="title">
+  <title id="title">Video Reader — Every agent can be a Video Reader.</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#467d96"/><stop offset=".6" stop-color="#f2ad89"/><stop offset="1" stop-color="#ffda92"/>
+    </linearGradient>
+    <clipPath id="screen"><rect x="657" y="34" width="313" height="156" rx="8"/></clipPath>
+    <pattern id="ticks" width="14" height="10" patternUnits="userSpaceOnUse"><path d="M1 0v6" stroke="#81aeaf"/></pattern>
+  </defs>
+  <rect width="1120" height="260" rx="16" fill="#102930"/>
+  <g font-family="Arial,Helvetica,sans-serif">
+    <text x="47" y="65" fill="#81d6c7" font-size="16" font-weight="bold" letter-spacing="4">LOCAL VIDEO LIBRARY</text>
+    <text x="42" y="145" fill="#fff7e6" font-size="80" letter-spacing="-3" font-weight="bold">Video Reader</text>
+    <text x="48" y="199" fill="#dbebe7" font-size="25">Every agent can be a <tspan font-style="italic" fill="#ffbf8d">Video Reader.</tspan></text>
+    <g stroke="#55818a" fill="#1b4048" stroke-width="2">
+      <rect x="578" y="54" width="290" height="117" rx="7"/><rect x="614" y="44" width="306" height="136" rx="7"/>
+    </g>
+    <g clip-path="url(#screen)">
+      <rect x="657" y="34" width="313" height="156" fill="url(#sky)"/>
+      <circle cx="857" cy="116" r="39" fill="#ffedb4"/>
+      <path fill="#805c65" d="M657 138l72-39 36 19 29-9 55 31 58-21 63 9v64H657z"/>
+      <path fill="#305766" d="M657 95l38 16 62 31 42-10 35 22 69-52 28 6 39-26v112H657z"/>
+      <path fill="#193b42" d="M657 126l60 28 43-1 68 25 93-39 49-23v80H657z"/>
+      <path fill="#ffbc8b" d="M755 190l83-18-24-3 56-13-38 12 23 4-62 18z"/>
+      <path d="M755 73q7-2 12 5 2-7 12-7m-41-11q5-1 9 3 2-5 8-6" stroke="#153d48" stroke-width="2" fill="none"/>
+    </g>
+    <path fill="#ffac7c" d="M920 34h25v44l-12.5-9-12.5 9z"/>
+    <path stroke="#81d6c7" stroke-width="4" stroke-linecap="round" d="M991 108v8m8-20v34m8-50v61m8-44v30m8-23v15m8-54v93m8-80v67m8-38v10m8-29v45m8-34v26m8-17v9"/>
+    <rect x="578" y="210" width="497" height="8" fill="url(#ticks)"/>
+    <path stroke="#81d6c7" stroke-width="2" d="M578 223h497"/><path stroke="#ffad7d" stroke-width="3" d="M933 198v36"/>
+  </g>
+</svg>

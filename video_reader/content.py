@@ -101,7 +101,8 @@ def _capture(reader, target, source, context, offline, refresh=False):
                             if f.get('id') and Path(f['path']).is_file()}.values()]
         return {'binding': binding, 'segments': segments, 'frames': frames, 'title': data['title'],
             'duration': data['metadata']['duration_seconds'], 'precision': 'source_frame',
-            'has_video': data['metadata'].get('has_video', False), 'speech': speech}
+            'has_video': data['metadata'].get('has_video', False), 'speech': speech,
+            'has_audio': data['metadata'].get('has_audio'), 'subtitle_status': data.get('subtitle_status')}
     if source not in ('auto', 'captions') or context:
         raise ReaderError('ASR/context-selected content needs an opened v_ session; native previews provide captions only')
     from .sources import resolve
@@ -273,6 +274,9 @@ def execute(reader, target, action='index', query='', block_ids=None, source='au
         next_offset=offset+len(selected) if offset+len(selected) < len(blocks) else None,
         observation='directory_not_confirmed_observed', action=action)
     if not delivery:
+        # Execution hints only. Keep frozen source/review identities and public pages unchanged.
+        if captured['binding'].get('session_id'):
+            result['media'] = {key: captured.get(key) for key in ('has_video', 'has_audio', 'subtitle_status')}
         return result
     if action in ('index', 'query'):
         # A directory is navigation. Full original sentences remain in material.

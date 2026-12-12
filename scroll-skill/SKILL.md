@@ -1,13 +1,13 @@
 ---
 name: scroll-agent
-description: Personal Bilibili homepage discovery, authorized private Inbox sync, persistent task queue/history, explicit coarse triage, feedback and daily delivery. Inbox/queue never read video; Video Reader remains the reading component.
+description: Personal Bilibili homepage discovery, authorized private Inbox sync, persistent task queue/history, explicit coarse triage, feedback and daily delivery. Inbox/queue never read video; Read supplied media directly when supported.
 ---
 
 # Scroll Agent
 
 Use the Scroll Agent MCP for personal workflows. The shared installation is the parent of this skill directory.
 
-Video Reader is the default reading component, not a second model or copied runtime. Use its preview/read/transcript tools for actual evidence. Generic “帮我挑两条视频” requests need no branded phrase; personal account feeds or recurring delivery use Scroll Agent, ordinary topic shortlists may use Video Reader directly.
+Use your own image, audio and video understanding first. When the source is missing, Reader can provide the original, clips, sound or stills. Use transcripts only for a specific need. Generic “帮我挑两条视频” requests need no branded phrase; personal account feeds or recurring delivery use Scroll Agent, ordinary topic shortlists may use Video Reader directly.
 
 `scroll_round(action="prepare", query="")` obtains the component account's feed, local memories and preview evidence. A topic query uses search instead. Inspect actual images and speech before `finish`, with `{decisions:[{url,recommend,reason,needs_deep_read}]}` for every prepared URL. `dry_run=true` archives only. Normal delivery needs separate configured authorization; scheduling is not enabled by a tool call.
 
@@ -51,7 +51,7 @@ show reports saved judgment, queue_state, stale and full_reading_completed=false
 
 ## Explicit batch reading
 
-For a user-selected group, `scroll_batch(action="start",sources=[...],task=USER_PURPOSE,source="auto")` creates an account-scoped local reading queue. Select 1..20 URLs, local files or existing `v_` sessions; keep exact parts. This does not select more videos, learn preferences, schedule or send anything. Existing session IDs reuse their source/account provenance explicitly; URL cache lookup requires matching current scope. `offline=true` requires cached material and never initiates acquisition.
+Use this only for explicit paged frame/text delivery. For ordinary multi-video questions, use the available media directly. For a user-selected group, `scroll_batch(action="start",sources=[...],task=USER_PURPOSE,source="auto")` creates an account-scoped local reading queue. Select 1..20 URLs, local files or existing `v_` sessions; keep exact parts. This does not select more videos, learn preferences, schedule or send anything. Existing session IDs reuse their source/account provenance explicitly; URL cache lookup requires matching current scope. `offline=true` requires cached material and never initiates acquisition.
 
 Call `next` with batch_id. Each response contains one Reader material page and next_ack_cursor. Actually inspect its native images/text, then call next with that cursor as after_cursor. If a response is lost or a process restarts, omit after_cursor or repeat the last acknowledged cursor to replay the pending page. Do not advance merely to make the batch appear complete. `status` distinguishes active, delivered, delivered_with_gaps and failed; a finished partial batch is not all_material_delivered. Delivery acknowledgment is separate from understanding, proofreading and task sufficiency.
 

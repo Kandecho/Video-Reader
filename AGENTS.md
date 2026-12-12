@@ -6,7 +6,7 @@ Video Reader 是本地视频资料库和按需工具集。协作时核对源码�
 
 - 接续开发先读[当前交接](docs/handoff.md)，再按[知识路由](docs/registry.md)查适用依据。目的与取舍见[决定记录](docs/decisions.md)，能力、缺口与后续方向见[路线](planning/roadmap-20261021-source.md)。
 - 只保存、查找或处理媒体查[资料库与工具](docs/library.md)，无需创建任务。
-- 读片查[阅读 Skill](skill/SKILL.md)和[操作参考](docs/reader-reference.md)，按当前问题取得证据并如实报告观察与校对范围。
+- 优先用当前模型与宿主可用的图片、音频、视频理解能力。已有材料足够时直接回答，无需 Reader 调用或加载工作流。需要 Reader 补充材料或方法时查[阅读 Skill](skill/SKILL.md)和[操作参考](docs/reader-reference.md)，按当前问题取得证据并如实报告观察与校对范围。
 - 完成可留存的阅读笔记时，按[笔记位置](docs/tasks.md#笔记位置)保存正文和附件。
 - 维护个人工作流时，分别查[日推试用](docs/daily-trial.md)、[Inbox 与队列](docs/inbox-queue.md)和[后台收件与阅读](docs/background-consumption.md)的状态入口及授权。涉及实际收件、调度或投递的验证按各自授权范围执行。
 

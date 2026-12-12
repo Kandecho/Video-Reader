@@ -150,6 +150,8 @@ class IndependentTasks(unittest.TestCase):
     def test_reading_policy_is_shared_by_mcp_skill_and_generated_adapters(self):
         from video_reader import mcp_server
         self.assertEqual(mcp_server.mcp.instructions.count(READING_POLICY),1)
+        self.assertLess(READING_POLICY.index('answer directly'), READING_POLICY.index('video_open'))
+        self.assertNotIn('For reading tasks use', READING_POLICY)
         core=Path(__file__).resolve().parents[1]
         source=(core/'skill/SKILL.md').read_text(encoding='utf-8')
         self.assertNotIn(READING_POLICY,source)
@@ -172,6 +174,9 @@ class IndependentTasks(unittest.TestCase):
             skill=(Path(host['plugin_root'])/'skills/video-read/SKILL.md').read_text(encoding='utf-8')
             self.assertEqual(skill.count(READING_POLICY),1)
             self.assertNotIn(ENTRY_MARKER,skill)
+            scroll=(Path(host['plugin_root'])/'skills/scroll-agent/SKILL.md').read_text(encoding='utf-8')
+            self.assertNotIn('preview/read/transcript', scroll)
+            self.assertNotIn('Use Video Reader MCP tools when connected', skill)
             self.assertNotIn('task_description',skill)
 
     def test_json_payloads_survive_fastmcp_argument_parsing(self):

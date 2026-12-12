@@ -185,6 +185,76 @@ class TaskConsumeTests(unittest.TestCase):
             with self.assertRaisesRegex(ReaderError,'changed'):self.consumer.execute(run)
         self.assertEqual(self.consumer.load(run)['next_block'],0)
 
+    def test_native_handoff_without_audio_uses_real_images_and_preserves_gaps(self):
+        from video_reader.common import run
+        video = self.root/'silent.mp4'
+        run(['ffmpeg','-v','error','-f','lavfi','-i','color=red:s=320x180:d=4','-c:v','libx264',str(video)])
+        del self.reader.content
+        session = self.reader.open(str(video),media_only=True)['session_id']
+        item = self.consumer.queue.enqueue(str(video),task='画面主色是什么？')['item']
+        rid = self.consumer.start(item['id'],offline=True)['run_id']
+        def host(prompt, images, *args, **kwargs):
+            self.assertTrue(images)
+            self.assertTrue(all(Path(path).is_file() for path in images))
+            self.assertEqual(json.loads(prompt.split('\n',1)[1])['reading_scope']['audio_status'],'no_audio_stream')
+            return dict(self.response(prompt,images,*args,**kwargs),task_satisfied=True)
+        with patch.object(self.reader,'transcript',side_effect=AssertionError('no speech requested')), \
+                patch('reading_tasks.consume.invoke',side_effect=host):
+            result = self.consumer.execute(rid)['task']['latest_result']
+        self.assertEqual(result['coverage']['text_block_count'],0)
+        self.assertFalse(result['coverage']['raw_sound_understood_by_host'])
+        self.assertFalse(result['coverage']['reading_scope']['speech_coverage']['complete'])
+        self.assertTrue(self.reader.load(session)['reads'])
+
+    def test_missing_picture_at_end_preserves_gap_and_earlier_text(self):
+        index = {'media':{'has_video':True},'binding':{'session_id':'fixture'},'blocks':[
+            {'segments':[{'text':'early'}]},
+            {'start':120,'end':121,'segments':[],'frame_refs':[],'gaps':['no_cached_frame_in_block']}]}
+        with patch.object(self.consumer,'_verify_task'), patch.object(self.reader,'evidence_frames',return_value=[]):
+            self.consumer._supply_missing_images({},index)
+        self.assertEqual(index['blocks'][1]['gaps'],['no_cached_frame_in_block'])
+        self.assertFalse(index['blocks'][1]['frame_refs'])
+
+    def test_selected_empty_block_gets_local_images_only_in_selected_scope(self):
+        from video_reader.common import run
+        video = self.root/'selection.mp4'
+        run(['ffmpeg','-v','error','-f','lavfi','-i','color=green:s=160x90:r=2:d=32','-c:v','libx264',str(video)])
+        del self.reader.content
+        sid = self.reader.open(str(video),media_only=True)['session_id']
+        index = self.reader.content(sid,block_seconds=15,_delivery=False)
+        item = self.consumer.queue.enqueue(str(video),task='检查第二段画面')['item']
+        rid = self.consumer.start(item['id'],offline=True,index_id=index['index_id'],
+                                  block_ids=[index['blocks'][1]['id']])['run_id']
+        def host(prompt, images, *args, **kwargs):
+            packet = json.loads(prompt.split('\n',1)[1])['material']
+            self.assertTrue(images)
+            self.assertTrue(all(15 <= f['timestamp_seconds'] < 30 for f in packet['frames']))
+            return dict(self.response(prompt,images,*args,**kwargs),task_satisfied=False)
+        with patch.object(self.reader,'transcript',side_effect=AssertionError), \
+                patch('reading_tasks.consume.invoke',side_effect=host):
+            result = self.consumer.execute(rid)
+        self.assertEqual(result['status'],'needs_attention')
+        self.assertEqual(result['task']['state'],'pending')
+
+    def test_media_only_session_reuses_deferred_local_caption_before_decoding(self):
+        from video_reader.common import run
+        video = self.root/'subtitled.mp4'
+        run(['ffmpeg','-v','error','-f','lavfi','-i','color=red:s=320x180:d=4',
+             '-f','lavfi','-i','sine=frequency=440:duration=4','-c:v','libx264','-c:a','aac',str(video)])
+        subtitles = self.root/'custom.vtt'
+        subtitles.write_text('WEBVTT\n\n00:01.000 --> 00:03.000\nred\n',encoding='utf-8')
+        del self.reader.content
+        sid = self.reader.open(str(video),subtitles=str(subtitles),media_only=True)['session_id']
+        with patch('video_reader.sources.acquire',side_effect=AssertionError('must not reacquire')):
+            with self.assertRaisesRegex(ReaderError,'session changed'):
+                self.reader.open(str(video),text_only=True,_expected_session=sid)
+        item = self.consumer.queue.enqueue(str(video),task='读字幕')['item']
+        rid = self.consumer.start(item['id'],offline=True)['run_id']
+        with patch('reading_tasks.consume.invoke',side_effect=self.response):
+            self.consumer.execute(rid)
+        blocks = self.consumer.load(rid)['blocks']
+        self.assertEqual(blocks[0]['segments'][0]['text'],'red')
+
     def test_partial_ready_asr_must_process_the_missing_tail(self):
         self.index['binding'].update(session_id='v_'+'f'*24,coverage={'complete':False,'missing_ranges':[[120,960]]})
         original=self.reader.content.side_effect

@@ -1,56 +1,73 @@
+![Video Reader · Every agent can be a Video Reader.](docs/video-reader.svg)
+
+<p align="center">
+  <a href="docs/getting-started.md"><strong>上手</strong></a> ·
+  <a href="https://github.com/Kandecho/Video-Reader/releases/tag/v0.11.1">下载</a> ·
+  <a href="docs/library.md">资料库</a> ·
+  <a href="#for-agents">Agents</a> ·
+  <a href="docs/README.md">文档</a>
+</p>
+
 # Video Reader
 
-**GPT-6.3 Astra uses `video_read`.**
+**让不同的 AI 助手接着看同一份视频。** 把来源、时间点、画面和笔记保存在本地，下次换一个模型，仍能找到当时的依据。
 
-**But every agent can be a *Video Reader*.**
+*Every agent can be a Video Reader.* A local video library for agents that see, hear, or work with text. Bring your own model and keep your sources.
 
-A local-first video library and toolkit for AI agents. Save results from any host, find them again, or request only the media you need.
+支持 **Bilibili · YouTube · 本地文件**，可通过 MCP 接入助手，也可单独使用命令行。普通本地操作无需模型 API Key。
 
-把视频、时间点和成果留在本地，换个助手也能继续用。能直接读视频的助手可以只取原片，图文助手可以补看源帧，纯文字助手可以查字幕和已有观察。已经读完了？直接保存结果，不用重新处理。
+## 看一次，接着用
 
-**[下载 0.11.1](https://github.com/Kandecho/Video-Reader/releases/tag/v0.11.1) · [首次使用](docs/getting-started.md) · [资料库与工具](docs/library.md) · [完整文档](docs/README.md)**
+> **你**　这段配乐是从哪一个动作开始的？把依据记下来。
+>
+> 能看视频、听原声的助手可以直接核对。只有链接时，Reader 可以取回原片。保存时带上来源、分 P、时间和观察者。
+>
+> **过几天，换一个助手**　调出上次的笔记，给我看音乐响起前一秒的画面。
+>
+> 新助手可以查回记录，只补看那一秒。原片需要仍然可用。文字助手也能引用已有观察，并说明是谁看过的。
 
-## 从任意一步开始
+| 你想做什么 | 可以从这里开始 |
+| --- | --- |
+| 已经看完，只想留下结论 | [直接保存笔记或登记链接](docs/library.md)，不用重新处理视频 |
+| 只有 BV 号或链接 | [取得原片或一小段声音](docs/library.md)，交给能接收它的助手 |
+| 想核对某张图、某句话 | [按时间回看](docs/content-index.md)，有需要再转写、放大或校对 |
+| 想管理待办或往期成果 | [任务与历史](docs/tasks.md) 和 [Scroll 个人工作流](docs/scroll-reference.md) 可选用 |
 
-| 需求 | MCP 入口 |
-|---|---|
-| 留下一个链接，或把别处写好的成果存进来 | `video_library` 的 `register`、`save` |
-| 换个模型找回正文、时间点和关联原片 | `search`、`show`、`read`，查已缓存字幕用 `locate` |
-| 交给宿主原生视频工具 | `video_open(media_only=true)` 取本地路径，`video_media` 取兼容 MP4 或 WAV |
-| 只读字幕 | `video_open(text_only=true)`，需要时再转写 |
-| 核实画面和原话 | `video_read`、`video_frame`、`video_transcript`，支持声音的宿主可按区间取原声 |
+## 试一下本地资料库
 
-支持 Bilibili、YouTube 和本地文件。普通使用不需要 API Key、自动化任务或云端分析服务。可以只用 Python CLI，也可通过 MCP 接入已有助手。原生视频理解由宿主提供。
-
-## 快速试用
-
-在解压后的源码目录使用 Python 3.12，Windows 也可按[安装指南](docs/installation.md)一键生成薄插件。以下示例只操作本地资料库，不需要平台登录或下载视频。
+在源码目录用 Python 3.12 安装。下面的示例只保存和查找一条手写记录，不会访问视频平台。
 
 ```sh
 python -m pip install ".[mcp]"
-video-reader library save --source "BV1Eb411u7Fw?p=2" --author editor --text "第二部分需要回看" --start 12
+video-reader library save --source "BV1Eb411u7Fw?p=2" --author editor --start 12 --text "第二部分需要回看"
 video-reader library search --query 回看
 ```
 
-处理媒体需准备 FFmpeg 和 ffprobe。YouTube 下载还需要 Node.js。OCR、语音转写和个人自动化都可按需配置。[通用任务与历史](docs/tasks.md)和 [Scroll 个人工作流](docs/scroll-reference.md)继续独立使用。
+要让助手读取视频，请看 [Windows 快速安装与接入](docs/getting-started.md) 或 [Python 安装与配置](docs/installation.md#用-python-启动核心)。媒体处理需要 FFmpeg 和 ffprobe，YouTube 还需 Node.js。平台权限、登录状态和来源可用性会影响获取。
 
-## 先了解这些边界
+## 前台和后台能看到什么
 
-- **处理默认在本地进行。** Gemini 云端读取默认关闭，不会在失败后自动切换到云端。交给助手的材料由你选择的宿主和模型处理。
-- **字幕和机器识别可能出错。** 重要细节可以回到原话、原图核对；取样画面不能保证覆盖每个短暂动作。
-- **平台访问需要相应权限。** B 站使用组件自己的扫码登录；YouTube 可导入你手动导出的短期 Cookie。登录和平台限制仍可能影响读取。
+**前台**由你正在用的助手直接理解图片、声音和视频。实际能用哪些材料取决于模型和宿主。附件已经够用时，可以直接回答。例如，宿主打不开 AV1 原片时，可用 `video_media(mode="clip")` 生成 H.264 副本，再交给同一个助手看。字幕、转写和 OCR 按需取用。
 
-本版的已知限制和验证范围见 [发布说明](RELEASE_NOTES.md)。
+**独立任务与后台队列**目前只把文字和采样图片送给隔离的助手。它不会听到原声，也看不到连续动作。当前源码支持无音轨视频按图处理。有声视频缺少字幕时可能使用本地转写。音色、配乐或动作衔接等问题请交给前台核对。[执行边界](docs/tasks.md#独立执行宿主)
 
-## 常用文档
+[DSH 接入与实测](docs/dsh.md#当前主分支的实际体验)　0.2.2-rc.1 的 MCP 通道能传图片，音频块会被提示为不支持。
 
-- [安装、模型和平台登录](docs/installation.md)
-- [CLI 与 MCP 参考](docs/reader-reference.md)
-- [通用队列与历史](docs/tasks.md)
-- [Scroll 个人工作流](docs/scroll-reference.md)
+**资料默认保存在本机。** Reader 不会在本地失败后自动切换到云端。部分助手读取本地文件时会上传媒体，请先确认允许分享的范围。取样可能遗漏短暂动作，字幕和识别文字也可能出错。
 
-DSH、MCPB、任务目录和开发维护入口见[完整文档](docs/README.md)。
+## For agents
 
-## 许可
+Use your own image, audio and video capabilities first. Answer directly when the available evidence suffices. No Reader workflow is required. Check permission before uploading media.
 
-项目原创代码采用 [MIT](LICENSE)。第三方代码、依赖和模型保留各自许可，见 [第三方声明](THIRD_PARTY_NOTICES.md)。源码包不含用户视频、私信、凭据或模型。
+| Need | Smallest useful call |
+| --- | --- |
+| Reuse or save work | `video_library` → `search`, `read`, `save` with source, author and times |
+| Missing original | `video_open(media_only=true)` → reuse the returned path or session |
+| One moment | `video_media` for an interval or sound · `video_read` for stills |
+| Text | Existing captions or `video_open(text_only=true)` · transcribe only if needed |
+
+[Reading skill](skill/SKILL.md) · [Tool reference](docs/reader-reference.md) · [Contributing](CONTRIBUTING.md)
+
+---
+
+[稳定版 0.11.1 说明](RELEASE_NOTES.md) · 主分支含尚未打包的更新 · [MIT](LICENSE) · [第三方许可](THIRD_PARTY_NOTICES.md)

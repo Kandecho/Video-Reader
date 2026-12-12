@@ -2,6 +2,14 @@
 
 DSH 适配器 **0.2.0** 接入同一安装中的 Reader、通用队列/历史和 Scroll。Reader 与 Scroll 分别提供 MCP；队列仍由独立的 `reading_tasks` 管理，通过 Reader 的 `video_tasks` 暴露。先按 [首次使用](getting-started.md)准备核心，并让 `doctor` 通过。当前支持 Windows，实测 DSH **0.2.2-rc.1**、核心 **0.11.0**。
 
+## 当前主分支的实际体验
+
+2026-12-12 在 Windows 的 DSH 0.2.2-rc.1 headless 中，用本仓库的 0.2.0 适配器配置连接两个 MCP，在隔离目录重跑两项往期任务。模型自行选择工具。短剧任务取帧、翻页、局部放大后保存了笔记。动效项目任务结合作者简介和分屏画面作答。两者都不需要启动转写。这里测的是本地公开原片和命令行，未覆盖网页登录、远程获取或桌面界面。
+
+- **图片**可以直接阅读。本地文件请传绝对路径，DSH 和 MCP 的工作目录可能不同。已有图片足够时直接使用。
+- **声音**在这版 DSH 的 MCP 通道会显示 `audio result unsupported`。即使 Reader 已生成 WAV，助手也没有听到。核查配乐或音色请改用能接收音频的宿主。只需对白内容时可按需读取字幕或转写。
+- **连续动作**不能靠分散的截图复原。短暂的说明卡也可能被跳过。有疑点时可在原会话追问转场前后的具体标注，让助手按时间补图。按需跟进 `delivery.next_cursor`，不要把请求的帧数当作实际看到的帧数。
+
 ## 安装薄包
 
 可先按[发现指南](discovery.md)订阅社区或作者索引，再搜索 `dsh-video-reader`，取得版本、仓库和固定 Git 安装参数。[开放插件市场](https://dshopen.org/zh/plugins/dsh-video-reader/)已收录 0.1.0，社区索引地址为 `https://dshopen.org/index.json`；下面保留 Release tgz 的直接安装方式。

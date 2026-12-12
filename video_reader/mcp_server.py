@@ -36,12 +36,12 @@ def video_content(target: str, action: str = 'index', query: str = '', block_ids
                   source: str = 'auto', context: str | None = None, block_seconds: int = 120,
                   offset: int = 0, limit: int = 20, index_id: str | None = None,
                   offline: bool = False, refresh: bool = False, wait_seconds: float = 1) -> list[TextContent | ImageContent]:
-    """Navigate a source URL or v_ session through revision-bound time blocks.
+    """Locate passages by time or words when direct inspection needs navigation. Prefer a cached v_ session.
     index returns navigation previews; query retrieves lexical candidates, never a semantic completeness guarantee.
     Text misses may be visual/speech errors: use storyboard, choose blocks and material, then exact Reader evidence.
     material requires exactly one returned block ID and retains complete source sentences/IDs/times.
     storyboard shows actual images with source/approximate precision; follow next_offset and delivery cursors.
-    URL sources reuse owned reviewed sessions, otherwise stable native-caption/preview snapshots without ASR.
+    Uncached URLs can fetch dense preview frames and captions. Use offline=true for cache only.
     Keep index_id when choosing blocks; source/account/speech/review changes reject stale selection.
     validate checks an explicit frozen directory. refresh rebuilds from currently available native material.
     Directory creation or delivery never means the host observed or verified the source.
@@ -71,9 +71,11 @@ def video_job(action: str = 'status', job_id: str | None = None,
 def video_open(source: str, subtitles: str | None = None, task: str | None = None,
                strategy: str = 'adaptive', include_danmaku: bool = False,
                wait_seconds: float = 1, media_only: StrictBool = False, text_only: StrictBool = False) -> list[TextContent | ImageContent]:
-    """Read a URL, bare Bilibili BV or local video. Returns a persistent session, actual images and speech availability.
-    Set text_only=true for existing captions/speech without images or new ASR.
-    Set media_only=true for a local file path for native hosts, without initial frame or speech reading.
+    """Acquire a URL, Bilibili BV or local file. Use an absolute path for local files because the MCP
+    server may run in a different directory. Use media_only=true for native
+    viewing or listening without initial frames or speech reading. A file path alone proves no observation.
+    text_only=true retrieves existing speech without images or new ASR. The compatibility default samples
+    frames and includes available speech. Use it for image/text input. Preserve the returned session_id.
     include_danmaku=True optionally attaches Bilibili audience material on the source playback clock; default False.
     """
     return pack(reader.job('start', operation='open', parameters=dict(source=source, subtitles=subtitles,
@@ -89,10 +91,12 @@ class MediaWindow(BaseModel):
 @mcp.tool(structured_output=False)
 def video_media(session_id: str, mode: str = 'original', ranges: list[MediaWindow] | None = None,
                 inline_audio: StrictBool = False, wait_seconds: float = 1) -> list[TextContent | ImageContent | AudioContent]:
-    """Local media handoff. original returns a shared-disk path. clip converts to H.264 MP4, audio to WAV.
+    """Reuse original for native viewing. Use clip for an interval or incompatible codec (H.264 MP4), audio for WAV.
     Omit ranges for the full file, or request 1–16 start/end windows in source seconds.
     Check each offset against its clip duration. Add source_start once to report original time.
-    Only request inline_audio for a host accepting audio blocks (audio mode, <=60s total).
+    Use inline_audio only with confirmed MCP audio input (audio mode, <=60s total).
+    DSH 0.2.2-rc.1 projects audio as unsupported. Skip this call there for listening.
+    For visual questions inspect images directly. Never infer sound from metadata.
     Poll video_job result when pending. Files do not prove observation. No upload is performed.
     """
     windows = [pair.model_dump() for pair in ranges] if ranges is not None else None
@@ -127,7 +131,7 @@ def video_search(query: str, page: int = 1, page_size: int = 10, order: str = 'r
     """Search Bilibili with the component's own login. order: relevance/views/newest; durations are seconds.
     Returns candidate metadata and canonical P1 URLs, without downloading or reading. Cached BVs are excluded
     by default, which does not imply previously read. Filters apply to one platform page; continue next_page
-    even if items is empty. Open a chosen candidate with video_open before discussing its content.
+    even if items is empty. For content questions inspect the actual media if needed.
     """
     return reader.search(query, page=page, page_size=page_size, order=order, min_duration=min_duration,
                          max_duration=max_duration, exclude_cached=exclude_cached)
@@ -138,7 +142,7 @@ def video_discover(page: int = 1, page_size: int = 10, min_duration: float = 0,
                    max_duration: float | None = None, exclude_cached: bool = True) -> dict:
     """Discover Bilibili popular candidates using component login. Platform popular order, not personal preferences.
     Metadata only; no media download. Duration filters use seconds and apply to this page; continue next_page
-    even for an empty filtered result. Select a candidate URL and call video_open to actually read it.
+    even for an empty filtered result. Inspect actual media when metadata alone is insufficient.
     """
     return reader.discover(page=page, page_size=page_size, min_duration=min_duration,
                            max_duration=max_duration, exclude_cached=exclude_cached)
@@ -152,15 +156,12 @@ def video_read(session_id: str, start: str = "0", end: str | None = None,
                view: str = 'reading', strategy: str = 'adaptive', task: str | None = None,
                include_danmaku: bool = False, danmaku_snapshot_id: str | None = None,
                wait_seconds: float = 1, speech_profile: str | None = None) -> list[TextContent | ImageContent]:
-    """Read actual video frames with source times; continue next_page with unchanged parameters.
-    source/context/view select the same speech and review snapshot as video_transcript; read never starts ASR.
-    source=qwen selects cached Qwen speech; asr remains Whisper and auto still prefers captions.
-    speech_profile selects a returned saved track for historical reading; it never starts decoding.
-    Automatic OCR reuses cached checks and computes only for pending speech. Exact-timestamp reads use cached
-    speech checks only by default. verify=True or view=evidence computes missing checks, including reviewed
-    speech; verify=False disables speech OCR. temporal separately controls numeric/formula frame analysis.
-    The returned speech.screen_verification counts skipped/cached/computed checks; skipped is not verified.
-    Use start/end to bound accompanying speech when requesting precise frames.
+    """Get missing stills for direct visual inspection. No ASR. Use timestamps for exact points and
+    start/end for accompanying speech. Check returned frames. Follow delivery.next_cursor with video_continue.
+    Before ruling out brief labels or events, inspect nearby times around the transition.
+    source/context/view and speech_profile select saved speech as in video_transcript. Normal reading reuses
+    cached OCR. Request verify=True or view=evidence for extra checks, verify=False to skip speech OCR.
+    temporal separately enables numeric/formula checks. Samples cannot establish continuous motion.
     include_danmaku=False by default. True attaches current Bilibili audience material in [start,end),
     on the same playback clock, with overlapping speech IDs and nearest sampled frame/delta (not semantic agreement).
     Consume it through ordinary delivery cursors; they preserve the frozen danmaku snapshot.
@@ -178,19 +179,13 @@ def video_transcript(session_id: str, start: str = "0", end: str | None = None,
                      offset: int = 0, limit: int = 60, source: str = 'auto',
                      verify: bool | None = None, context: str | None = None, view: str = 'reading', max_chunks: int | None = 1,
                      wait_seconds: float = 1, speech_profile: str | None = None) -> dict:
-    """Read full-range speech, continuing all next_offset pages. source=asr forces independent Whisper decoding.
-    source=qwen explicitly selects local Qwen GPU ASR with configured language detection and model-estimated word timing, no title hint
-    unless context is explicitly supplied, and separate caches/review. Requires the component's Qwen runtime
-    and both models. Each <=60s interval has its own bounded worker; failures do not trigger fallback.
-    Completed intervals are saved and reused after interruptions. Machine text is checked against near-identical
-    stable screen lines while review is pending. Reviewed reading/raw text reuses existing checks without new OCR.
-    verify=True or view=evidence computes missing checks even after review; cached checks remain reusable.
-    Differences keep original text, screen_candidate and timed OCR/image evidence;
-    stable OCR is not authoritative and never overwrites speech. verify=False skips this comparison.
-    Default view=reading returns compact corrected text (pending until reviewed). Use view=evidence for
-    original text, edit reasons, full raw word timestamps/confidences and screen evidence in a chosen range;
-    view=raw selects the original wording. Review coverage is separate from decoding coverage.
-    speech_profile selects one returned saved track without decoding, including historical corrected tracks.
+    """Request text when the task needs words or you cannot hear the source. For sound itself use video_media.
+    auto prefers loaded captions and can run local ASR on missing speech. captions never starts ASR.
+    If media_only deferred captions, first use video_open(text_only=true) with the same source and subtitles.
+    asr selects Whisper and qwen selects optional local GPU decoding. A saved speech_profile avoids decoding.
+    Continue next_offset and remaining_ranges. Keep source/context/profile fixed. Reading and raw reuse
+    cached OCR. verify=True or view=evidence can compute missing checks on machine speech.
+    verify=False disables comparison. See reader-reference for review details and engine prerequisites.
     """
     return reader.job('start', operation='transcript', parameters=dict(session=session_id, start=start, end=end,
         offset=offset, limit=limit, source=source, verify=verify, context=context, view=view, max_chunks=max_chunks,
@@ -282,7 +277,7 @@ def video_review(session_id: str, action: str = 'prepare', source: str = 'auto',
 def video_relisten(session_id: str, start: str, end: str, terms: list[str] | None = None,
                    context: str | None = None, timeout_seconds: float = 60,
                    precise_words: bool = False) -> dict:
-    """Actually decode this <=60s audio interval afresh, with its own subprocess/deadline (1–180s).
+    """Run a second ASR pass (<=60s) for unresolved wording. To hear the source yourself use video_media.
     Results are separate, never overwrite captions/baseline. Optional source terms are hints, not truth.
     Default uses coarse segment timing to avoid slow word alignment; precise_words requests word evidence.
     No video title is injected by default; explicit context/terms may bias recognition. Returned quality
@@ -440,7 +435,8 @@ def video_task_run(item_id: str, request: str | None = None, source: str = 'auto
                    context_files: list[str] | None = None, wait_seconds: StrictFloat = 1,
                    refresh: StrictBool = False, offline: StrictBool = False, index_id: str | None = None,
                    block_ids: list[str] | None = None, workflow_id: str | None = None) -> list[TextContent | ImageContent]:
-    """Start one pending task using an isolated consumer without external tools.
+    """Delegate a pending task only when isolated execution is needed. The worker sees text and sampled
+    images only. It may transcribe missing speech. Use the foreground host for sound or continuous motion.
 
     request defaults to task_description. For selected reading, supply both an
     index_id and nonempty block_ids. Use video_tasks run-status/resume with the run ID.
@@ -461,7 +457,7 @@ class VisualFrameRequest(BaseModel):
 def video_visual_observe(session_id: str, index_id: str, request: str, frames: list[VisualFrameRequest],
                          prior_observation_ids: list[str] | None = None,
                          wait_seconds: StrictFloat = 1) -> list[TextContent | ImageContent]:
-    """Start an isolated visual observation for one to six source frames.
+    """Request a separate isolated review of one to six frames. Inspect available images yourself first.
 
     Use the current content index. region is normalized [left, top, right, bottom].
     Poll video_job with the job ID. The observation returns text and source bindings.

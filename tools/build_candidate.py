@@ -8,7 +8,7 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = [
-    'AGENTS.md', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'LICENSE_REVIEW.md', 'RELEASE_NOTES.md',
+    'AGENTS.md', 'README.md', 'docs/video-reader.svg', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'LICENSE_REVIEW.md', 'RELEASE_NOTES.md',
     'pyproject.toml', 'requirements-runtime-windows.txt', 'config.example.json',
     'bootstrap.ps1', 'run.ps1', 'scroll.ps1', 'tasks.ps1', 'launch.py', 'launch_mcp.py', 'launch_scroll.py', 'launch_tasks.py',
     'skill/SKILL.md', 'scroll-skill/SKILL.md',
