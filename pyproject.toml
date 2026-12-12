@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-video-reader"
-version = "0.11.0"
+version = "0.11.1"
 description = "Local video library and media tools for AI agents"
 readme = "README.md"
 license = "MIT"

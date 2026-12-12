@@ -8,7 +8,7 @@ A local-first video library and toolkit for AI agents. Save results from any hos
 
 把视频、时间点和成果留在本地，换个助手也能继续用。能直接读视频的助手可以只取原片，图文助手可以补看源帧，纯文字助手可以查字幕和已有观察。已经读完了？直接保存结果，不用重新处理。
 
-**[下载 0.11.0](https://github.com/Kandecho/Video-Reader/releases/tag/v0.11.0) · [首次使用](docs/getting-started.md) · [资料库与工具](docs/library.md) · [完整文档](docs/README.md)**
+**[下载 0.11.1](https://github.com/Kandecho/Video-Reader/releases/tag/v0.11.1) · [首次使用](docs/getting-started.md) · [资料库与工具](docs/library.md) · [完整文档](docs/README.md)**
 
 ## 从任意一步开始
 

@@ -1,7 +1,6 @@
 """Build local host adapters without bundling the shared Video Reader installation."""
 import argparse
 import json
-import os
 from pathlib import Path
 import shlex
 import sys
@@ -11,10 +10,9 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from video_reader.reading_policy import READING_POLICY, common_reference
-from video_reader.common import configuration_path
 from reading_tasks.workflows import workflow_list
 
-VERSION = '0.6.0'
+VERSION = '0.6.1'
 MARKETPLACE = 'video-reader-local'
 CORE_NOTICE = ("Use Video Reader MCP tools when connected. For CLI access use `video-reader` or the installation's `run.ps1`. "
                "The source root is the parent directory of this `skill` directory.")
@@ -49,9 +47,10 @@ def build(root=ROOT, *, config=None):
     for relative in required:
         if not (root / relative).is_file():
             raise ValueError(f'Missing shared core file: {root / relative}')
-    if config is None and not (os.environ.get('VIDEO_READER_CONFIG') or os.environ.get('VIDEO_READER_HOME')):
-        config = root / 'config.json'
-    config = configuration_path(config)
+    # A process override for one CLI call must never become a persistent host binding.
+    config = (root / 'config.json' if config is None else Path(config).expanduser()).resolve()
+    if config.is_dir():
+        raise ValueError('Pass a configuration file, not a directory')
     source = (root / 'skill/SKILL.md').read_text(encoding='utf-8')
     if source.count(CORE_NOTICE) != 1:
         raise ValueError('Canonical skill core-location paragraph changed; update the adapter renderer')
@@ -61,7 +60,7 @@ def build(root=ROOT, *, config=None):
         def powershell_arg(path):
             return "'" + path.as_posix().replace("'", "''") + "'"
 
-        config_arg = '' if config == root / 'config.json' else ' --config ' + powershell_arg(config)
+        config_arg = ' --config ' + powershell_arg(config)
         reader_cli = f"& {powershell_arg(root / 'run.ps1')}{config_arg} ..."
         scroll_command = f"& {powershell_arg(root / 'scroll.ps1')}{config_arg}"
         task_command = f"& {powershell_arg(root / 'tasks.ps1')}{config_arg}"
@@ -81,15 +80,15 @@ def build(root=ROOT, *, config=None):
                 "Keep optional Qwen GPU decoding sequential across chats on this machine.")
     skill = source.replace(CORE_NOTICE, location).replace(ENTRY_MARKER, workflow_entry())
     scroll_source = (root / 'scroll-skill/SKILL.md').read_text(encoding='utf-8')
-    if config_arg:
-        skill = skill.replace('tasks.ps1', task_command)
-        scroll_source = scroll_source.replace('scroll.ps1', scroll_command).replace('tasks.ps1', task_command)
+    skill = skill.replace('tasks.ps1', task_command)
+    scroll_source = scroll_source.replace('scroll.ps1', scroll_command).replace('tasks.ps1', task_command)
     scroll_skill = scroll_source.replace(SCROLL_NOTICE,
         f'Use the Scroll Agent MCP for personal workflows. Shared installation: `{root.as_posix()}`. '
         f'CLI fallback: `{scroll_command} ...`{shell}. Never infer the core from the plugin cache.')
     description = 'Local video library, speech, frames and media clips for agents. Scroll adds optional personal workflows.'
     write(root / 'docs/workflow-contract.md', common_reference())
-    summary = {'version': VERSION, 'marketplace': MARKETPLACE, 'core_root': str(root), 'hosts': {}}
+    summary = {'version': VERSION, 'marketplace': MARKETPLACE, 'core_root': str(root),
+               'config_path': str(config), 'hosts': {}}
     for host in ('codex', 'claude'):
         marketplace_root = root / 'integrations' / host
         catalog_root = marketplace_root / '.agents/plugins' if host == 'codex' else marketplace_root
@@ -110,6 +109,7 @@ def build(root=ROOT, *, config=None):
         write(plugin / 'skills/scroll-agent/SKILL.md', scroll_skill)
         write(plugin / 'README.md', f'# Video Reader {host} adapter {VERSION}\n\n'
               f'Thin local adapter for `{root.as_posix()}`.\n\n'
+              f'Both services use `{config.as_posix()}`.\n\n'
               'Two independent MCP servers and their scoped workflows are included: Video Reader and Scroll Agent. '
               'Models, Python environments, credentials and video/review caches remain in the shared core. '
               + ('This package is Windows-local, not a standalone portable application.\n\n' if windows else
@@ -140,6 +140,6 @@ if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--core-root', type=Path, default=ROOT)
-    parser.add_argument('--config', type=Path, help='Configuration shared by both generated MCP servers')
+    parser.add_argument('--config', type=Path, help='Pin both servers to a file (default: CORE/config.json). Runtime environment overrides are ignored.')
     arguments = parser.parse_args()
     print(json.dumps(build(arguments.core_root, config=arguments.config), ensure_ascii=False, indent=2))

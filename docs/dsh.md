@@ -6,11 +6,11 @@ DSH 适配器 **0.2.0** 接入同一安装中的 Reader、通用队列/历史和
 
 可先按[发现指南](discovery.md)订阅社区或作者索引，再搜索 `dsh-video-reader`，取得版本、仓库和固定 Git 安装参数。[开放插件市场](https://dshopen.org/zh/plugins/dsh-video-reader/)已收录 0.1.0，社区索引地址为 `https://dshopen.org/index.json`；下面保留 Release tgz 的直接安装方式。
 
-源码与适配器在[同一发布页](https://github.com/Kandecho/Video-Reader/releases/tag/v0.11.0)提供。薄包只装连接配置，不复制核心、凭据、模型或材料。请把目录改为你的实际安装位置：
+源码与适配器在[同一发布页](https://github.com/Kandecho/Video-Reader/releases/tag/v0.11.1)提供。薄包只装连接配置，不复制核心、凭据、模型或材料。请把目录改为你的实际安装位置：
 
 ```powershell
 $env:VIDEO_READER_ROOT = 'D:/tools/Video Reader'
-dsh plugin --profile web add 'https://github.com/Kandecho/Video-Reader/releases/download/v0.11.0/dsh-video-reader-0.2.0.tgz'
+dsh plugin --profile web add 'https://github.com/Kandecho/Video-Reader/releases/download/v0.11.1/dsh-video-reader-0.2.0.tgz'
 dsh web
 ```
 

@@ -2,7 +2,7 @@
 
 本页供直接调用命令或工具时查阅。第一次安装和连接助手，请从[首次使用](getting-started.md)开始；模型、登录和文件位置见[安装与配置](installation.md)。完整导航见[文档首页](README.md)。
 
-核心 0.11.0。独立保存和检索、媒体交接与原声、只取文字或原片的用法见[资料库与媒体工具](library.md)。
+核心 0.11.1。独立保存和检索、媒体交接与原声、只取文字或原片的用法见[资料库与媒体工具](library.md)。
 
 ## 联网保护与临时退避（2026-11-12）
 
@@ -59,10 +59,12 @@ CLI 需要对组件 cache、auth 状态目录有适当写权限。更新后重�
 
 没有视频链接时，Agent 可按主题调用 `video_search`，或用 `video_discover` 获取 B 站热门候选，选择后直接交给 `video_open`。复用组件自己的独立登录，不要求用户找链接。热门来自平台公共热门列表；基础版本尚未学习用户偏好。
 
+以下 PowerShell 命令从安装目录运行。
+
 ```powershell
-& 'D:\IA\apps\video-reader\run.ps1' search '科普 错觉' --page-size 20 --min-duration 90 --max-duration 360
-& 'D:\IA\apps\video-reader\run.ps1' search '科普 错觉' --page 2 --order newest
-& 'D:\IA\apps\video-reader\run.ps1' discover --page-size 20 --max-duration 600
+& '.\run.ps1' search '科普 错觉' --page-size 20 --min-duration 90 --max-duration 360
+& '.\run.ps1' search '科普 错觉' --page 2 --order newest
+& '.\run.ps1' discover --page-size 20 --max-duration 600
 ```
 
 返回标题、简介、UP 主、时长秒数、发布时间、播放量、BV 和规范 P1 链接。搜索支持 `relevance/views/newest` 排序；CLI 用 `--order`。`page_size` 为每个平台页请求的数量（1–50），`page` 从 1 开始。时长筛选在本页结果上执行，所以返回数量可少于 page_size，甚至为空；只要 `next_page` 存在，仍可继续翻页。
@@ -76,9 +78,9 @@ CLI 需要对组件 cache、auth 状态目录有适当写权限。更新后重�
 `transcript` 不指定区间时请求全长；CLI/MCP 每次默认处理一个缺失块并返回已就绪材料与 remaining_ranges，继续调用补齐；`--complete-range` 保留整段阻塞方式，Python 旧调用默认行为保留。默认 `--source auto` 优先已有字幕。`--source asr` 可在已有 CC / AI 字幕时独立转写音轨，保留两份来源。`--source captions` 只读字幕，不暗中转写。整段按 120 秒提交进度，带两侧 2 秒解码上下文，按词时间中点分配区间归属。中断后仅补未完成区间。模型、设备、语言、提示上下文或解码版本不同，缓存不会混用。
 
 ```powershell
-& 'D:\IA\apps\video-reader\run.ps1' transcript 'v_会话ID' --source asr
-& 'D:\IA\apps\video-reader\run.ps1' transcript 'v_会话ID' --source asr --offset 60
-& 'D:\IA\apps\video-reader\run.ps1' transcript 'v_会话ID' --source asr --no-verify
+& '.\run.ps1' transcript 'v_会话ID' --source asr
+& '.\run.ps1' transcript 'v_会话ID' --source asr --offset 60
+& '.\run.ps1' transcript 'v_会话ID' --source asr --no-verify
 ```
 
 `coverage.complete` 表示指定音轨区间已处理，`missing_ranges` 给出缺口；它不表示所有页已被 Agent 阅读，也不表示识别正确。静音处理完成后无需重跑。ASR 保留解码与低置信词信息；概率并非事实正确率。`--context` 可提供不超过 1000 字符的术语提示；新 Whisper 解码不自动用标题，旧标题提示轨按兼容规则可回查。
@@ -98,10 +100,10 @@ AI 字幕和 ASR 在未校对时默认用本地 OCR 比对当前返回页；已�
 默认 `transcript` 和 `read.speech` 只返回正文、时间、段落 ID、校对状态和必要疑点标记。已有校对稿优先使用校对文本；按需指定区间和 `--view evidence` 才展开原文、逐项修改及理由、原始词级时间/概率、OCR 对照和复听引用。`--view raw` 选择原文字面。证据仍不能解决问题时，继续取帧或 `relisten`；这减少后续返读和上下文输入，但不消除首次准备成本。必要语境不能省略；新体验是否需要先校对整个回答范围，属于下一步流程调整，不由 `review.complete` 自动决定。
 
 ```powershell
-& 'D:\IA\apps\video-reader\run.ps1' review prepare 'v_会话ID' --source asr
-& 'D:\IA\apps\video-reader\run.ps1' review commit 'v_会话ID' --source asr --payload 'D:\path\review.json'
-& 'D:\IA\apps\video-reader\run.ps1' transcript 'v_会话ID' --start 160 --end 188 --view evidence --source asr
-& 'D:\IA\apps\video-reader\run.ps1' relisten 'v_会话ID' --start 161 --end 188 --term '主体'
+& '.\run.ps1' review prepare 'v_会话ID' --source asr
+& '.\run.ps1' review commit 'v_会话ID' --source asr --payload 'D:\path\review.json'
+& '.\run.ps1' transcript 'v_会话ID' --start 160 --end 188 --view evidence --source asr
+& '.\run.ps1' relisten 'v_会话ID' --start 161 --end 188 --term '主体'
 ```
 
 `prepare` 可带 `--start/--end`，已处理完该区间即可校对，不要求先转写全片。读取每页和必要上下文后，将返回的 `review_scope` 原样复制进 commit payload；提交可据此确定范围。`scope_review.complete` 仅表示区间审阅完成，`review.complete` 仍表示全片。补读其他区间保留已存校对，新段落或原文变化的段落仍待审；区间材料变化会拒绝旧提交。省略范围保持原有全片契约。
@@ -129,9 +131,9 @@ AI 字幕和 ASR 在未校对时默认用本地 OCR 比对当前返回页；已�
 `read` / `video_read` 现在与 `transcript` 一样接受 `source`、`context`、`view` 和 `verify`。已选择独立 ASR 时，返读画面继续传 `source=asr`，就能保持同一份校对稿和证据；`auto` 仍优先平台字幕。`read` 不会启动新转写。
 
 ```powershell
-& 'D:\IA\apps\video-reader\run.ps1' read 'v_会话ID' --start 16 --end 29 --timestamps '20' --source asr --no-temporal
-& 'D:\IA\apps\video-reader\run.ps1' read 'v_会话ID' --start 16 --end 29 --timestamps '20' --source asr --view evidence --no-temporal
-& 'D:\IA\apps\video-reader\run.ps1' read 'v_会话ID' --timestamps '270.8' --source asr --no-verify --no-temporal
+& '.\run.ps1' read 'v_会话ID' --start 16 --end 29 --timestamps '20' --source asr --no-temporal
+& '.\run.ps1' read 'v_会话ID' --start 16 --end 29 --timestamps '20' --source asr --view evidence --no-temporal
+& '.\run.ps1' read 'v_会话ID' --timestamps '270.8' --source asr --no-verify --no-temporal
 ```
 
 自动语音 OCR 的新规则：未校对的普通机器语音页仍计算缺少的核对；已校对的 reading/raw 正文只复用已有核对。显式时间戳取帧默认也只复用已有语音核对，不再顺带新扫整页语音。`verify=true` 或 `view=evidence` 可补算当前页缺少的机器语音核对，已有缓存继续复用。`verify=false` 则不调用语音 OCR。CC 仍需 `verify=true` 才开始核对，`vision.enabled=false` 仍关闭核对。
@@ -149,9 +151,9 @@ AI 字幕和 ASR 在未校对时默认用本地 OCR 比对当前返回页；已�
 新 worker 保留解析前 raw_output、实际生成 token 数（含结束符）、4096 上限及触顶、后处理变化诊断。可疑生成在段落标记和 recognition_assessment 中可见，未定位候选保留生成依据。不会把空结果当作声学无人声证明，也不靠降低 token 上限修复循环。
 
 ```powershell
-& 'D:\IA\apps\video-reader\run.ps1' transcript 'v_会话ID' --source qwen
-& 'D:\IA\apps\video-reader\run.ps1' read 'v_会话ID' --start 16 --end 29 --timestamps '20' --source qwen --no-temporal
-& 'D:\IA\apps\video-reader\run.ps1' review prepare 'v_会话ID' --source qwen
+& '.\run.ps1' transcript 'v_会话ID' --source qwen
+& '.\run.ps1' read 'v_会话ID' --start 16 --end 29 --timestamps '20' --source qwen --no-temporal
+& '.\run.ps1' review prepare 'v_会话ID' --source qwen
 ```
 
 三种调用须保持同一 source/context。Qwen 不自动注入标题，显式 context 才提供提示。其原文、profile、时间和校对快照独立保存；原有字幕、Whisper 和校对记录不覆盖。普通 reading 仍是精简正文；evidence 展开原始字/词级估计时间。概率不可用时返回 null，不伪造置信度。read 只读缓存，不启动转写；video_relisten 仍使用独立 Whisper 短窗候选。
@@ -164,41 +166,32 @@ AI 字幕和 ASR 在未校对时默认用本地 OCR 比对当前返回页；已�
 
 ## 作品列表与独立预览
 
-Reader 新增 `video_uploader_videos` 与 `video_preview_batch`；原有 `video_preview` 追加可选的 density/max_frames/contact_sheet 参数。CLI 的 `uploader-videos`、`preview`、`preview-batch` 直接调用 Reader，不初始化 Scroll。默认 Reader 16 工具、Scroll 3 工具；既有读取、转写、校对、复听签名保持兼容。参数、完整性字段和密集分镜策略详见[材料接口说明](material-reference.md)。
+Reader 新增 `video_uploader_videos` 与 `video_preview_batch`；原有 `video_preview` 追加可选的 density/max_frames/contact_sheet 参数。CLI 的 `uploader-videos`、`preview`、`preview-batch` 直接调用 Reader，不初始化 Scroll。既有读取、转写、校对、复听签名保持兼容。参数、完整性字段和密集分镜策略详见[材料接口说明](material-reference.md)。
 
 ## 独立目录与公共依赖
 
-本目录包含：
+源码包包含 `video_reader/`、`reading_tasks/`、`scroll_agent/` 三个模块，两个宿主 Skill 的源稿、安装脚本和入口。`examples/create_fixture.py` 可生成测试视频。安装后生成 `.venv/`、`integrations/` 和配置文件。默认运行目录如下，使用外置配置时相对于配置文件所在目录解析。
 
 ```text
-video_reader/                 通用读取实现，含内嵌抽帧组件
-scroll_agent/                 个人工作流，复用 Reader
-skill/、scroll-skill/          两个宿主流程的源稿
-integrations/                 由构建脚本生成的薄插件
-.venv/                        本组件自己的 Python 包环境
-models/faster-whisper-medium/ 独立模型副本与来源校验
-config.json                   相对路径配置，默认 local，Gemini 关闭
-data/cache/                   Reader 媒体与校对会话
-data/preview/                 共享轻材料
-data/agent/                   Scroll 记忆、轮次和日记录
-auth/bilibili/                本组件的扫码登录凭据、刷新凭据和临时二维码
-examples/                     自制 12 秒视听样本
-licenses/                     上游许可与已安装 Python 包的许可清单
-docs/、planning/              路由、操作说明、当前路线
-research/、validation/         调查和版本验收证据
-run.ps1、launch_mcp.py         CLI 与 MCP 入口
+data/library/     主动保存的视频记录与成果
+data/cache/       Reader 媒体与校对会话
+data/preview/     共享轻材料
+data/tasks/       通用任务和历史
+data/agent/       Scroll 记忆、轮次和日记录
+auth/bilibili/    本组件的扫码登录凭据与临时二维码
+models/           自行安装的语音模型
 ```
 
 **公共运行环境不自带**：Python 3.12（已测 3.12.13）、FFmpeg/ffprobe（已测 8.1.1）、Node（已测 24.15.0，YouTube JS 解算使用）。FFmpeg、ffprobe 和 Node 需在 PATH 中。PowerShell 7 用于便捷启动，uv 用于创建/重建 Python 环境；运行已安装组件不需要 uv。
 
 Python 包和已验证版本在 `requirements-runtime-windows.txt`：包含 MCP 1.30.0、faster-whisper 1.2.1、PyAV 16.1.0、yt-dlp 2026.08.19、rapidocr-onnxruntime 1.4.4 等。已锁定 PyAV，避开之前实测的新版接口不兼容。OCR 的检测、识别和方向分类 ONNX 权重随组件自己环境内的包安装，运行时不联网下载。
 
-组件不引用旧 Codex 工作区、watch 安装目录、BiliNote 源码或模型路径。Whisper medium 权重已复制到本目录，不是链接。模型 `model.bin` 的 SHA-256 已与 Systran 官方模型的 LFS 哈希比对一致，记录在 `models/faster-whisper-medium/model-provenance.json`。
+组件不引用旧 Codex 工作区、watch 安装目录、BiliNote 源码或模型路径。Whisper medium 权重需另行安装，见[模型获取与校验](installation.md#没有字幕时配置语音转写)。
 
 首次安装或公共 Python 路径变化后，可运行：
 
 ```powershell
-& 'D:\IA\apps\video-reader\bootstrap.ps1'
+& '.\bootstrap.ps1'
 ```
 
 这会从公共 Python 创建本组件自己的 `.venv` 并安装所选依赖，不会下载模型。`-FullRuntime` 使用锁定依赖；`-Features mcp` 可跳过可选 OCR。若移动整个组件目录，应重建 `.venv` 并重新生成宿主的 MCP 路径。用户指定的外部视频、字幕或 Cookie 文件属于显式输入，不是组件内部项目依赖。
@@ -209,14 +202,14 @@ CLI 与两个 MCP 在进程入口显式将标准输入、输出和错误流设�
 
 使用安装生成的 `.mcp.json` 或直接配置 `video-reader-mcp`。Reader MCP 提供 25 个工具，含 `video_library`、`video_media`，以及 `video_task_run`、`video_visual_observe` 两个带参数类型的启动入口，原 `video_tasks` 仍支持全部任务动作。目录、词法候选、storyboard 与历史笔记回查见[内容参考](content-index.md)。通用任务见[任务参考](tasks.md)。评论、楼中楼和弹幕分页见[材料参考](material-reference.md)。更新工具列表后，需要重启已连接的 MCP 进程。
 
-## Codex / Claude Code 薄插件 0.6.0
+## Codex / Claude Code 薄插件 0.6.1
 
-共享核心版本为 0.11.0。插件仅含清单、双 MCP 启动配置、两个分工明确的 Skill 和短说明，每端 5 文件。源码、`.venv`、Qwen 环境、模型、凭据和缓存仍在安装目录，不复制进插件。共用磁盘数据，不是共用单个内存进程；Qwen 仍错峰使用。
+共享核心版本为 0.11.1。插件仅含清单、双 MCP 启动配置、两个分工明确的 Skill 和短说明，每端 5 文件。源码、`.venv`、Qwen 环境、模型、凭据和缓存仍在安装目录，不复制进插件。共用磁盘数据，不是共用单个内存进程；Qwen 仍错峰使用。
 
 包名保留 `video-reader@video-reader-local`，包含 `video-reader` / `scroll-agent` 两个独立 MCP。两个 Skill 分别为 `$video-reader:video-read` 与 `$video-reader:scroll-agent`；自然语言也可自动路由。生成成功不表示某个宿主已经安装或启用；以宿主查询结果为准。更新后重新连接 MCP 才加载新的工具表，日推脚本不依赖这个会话。
 
 ```powershell
-codex plugin marketplace add 'D:\IA\apps\video-reader\integrations\codex'
+codex plugin marketplace add (Join-Path (Get-Location) 'integrations/codex')
 codex plugin add 'video-reader@video-reader-local'
 codex plugin list --marketplace 'video-reader-local' --json
 ```
@@ -224,19 +217,19 @@ codex plugin list --marketplace 'video-reader-local' --json
 Claude Code 使用同一生成器和共享核心；标准安装命令如下。0.5.1 安装、参数与新进程实测见 [rc2 验收](../validation/reader-0.10.0rc2/report-source.md)，此前原生图片和宿主任务见 [rc1 验收](../validation/reader-0.10.0rc1/report-source.md)，不要将包格式校验代替实际安装。更新后既有会话可继续完成工作，新会话重新加载 MCP 与 Skill。
 
 ```powershell
-claude plugin marketplace add 'D:\IA\apps\video-reader\integrations\claude'
+claude plugin marketplace add (Join-Path (Get-Location) 'integrations/claude')
 claude plugin install 'video-reader@video-reader-local' --scope user
 ```
 
 显式技能入口为 `/video-reader:video-read`。本轮没有准备公共商店发布材料。
 
-`skill/SKILL.md` 维护阅读入口和操作参考路由，`scroll-skill/SKILL.md` 维护个人工作流。通用行为只在 `video_reader/reading_policy.py` 维护，场景方法只在 `reading_tasks/workflows.py` 维护；`tools/build_plugins.py` 从它们生成短入口及 `docs/workflow-contract.md` 阅读视图，再生成双端薄包并替换共享核心绝对位置。两端清单分别适配，生成目录为 `integrations/codex` 和 `integrations/claude`。修改通用行为后运行构建，不另改生成视图或插件缓存。
+`skill/SKILL.md` 维护阅读入口和操作参考路由，`scroll-skill/SKILL.md` 维护个人工作流。通用行为只在 `video_reader/reading_policy.py` 维护，场景方法只在 `reading_tasks/workflows.py` 维护；`tools/build_plugins.py` 从它们生成短入口及 `docs/workflow-contract.md` 阅读视图，再生成双端薄包并替换共享核心绝对位置。两端清单分别适配，生成目录为 `integrations/codex` 和 `integrations/claude`。修改通用行为后运行构建，不另改生成视图或插件缓存。下例使用默认配置，外置配置需[显式传入 `--config`](installation.md#持久绑定和临时切换)。
 
 ```powershell
-& 'D:\IA\apps\video-reader\.venv\Scripts\python.exe' 'D:\IA\apps\video-reader\tools\build_plugins.py'
+& '.\.venv\Scripts\python.exe' '.\tools\build_plugins.py'
 ```
 
-若移动核心，先重建 `.venv`，重新生成包，再更新宿主安装。若修改 Skill 或插件绑定，更新构建脚本中的插件版本、生成并重新安装，不直接改宿主缓存。由手动 MCP 切换为插件时应去除重复注册；卸载薄插件不删除 D 盘核心和业务数据。
+若移动核心，先重建 `.venv`，重新生成包，再更新宿主安装。若修改 Skill 或插件绑定，更新构建脚本中的插件版本、生成并重新安装，不直接改宿主缓存。由手动 MCP 切换为插件时应去除重复注册；卸载薄插件不删除 共享核心和业务数据。
 
 Codex 插件调用超时为 3600 秒，Claude 为 3600000 毫秒；不是 Qwen 每段的 worker 限时。0.2.0 的新工具与共享路径验收见 [0.7.0 记录](../validation/agent-0.7.0/report-source.md)；此前八工具的 115 项基线保留在 [0.1.0 历史验收](../validation/plugins-0.1.0/report-source.md)。
 
@@ -249,12 +242,12 @@ Codex 插件调用超时为 3600 秒，Claude 为 3600000 毫秒；不是 Qwen �
 默认使用组件自己的 B 站 Web 扫码会话。二维码在本机生成，不发送到二维码转换网站。用户用目标账号的 B 站 App 扫码后，登录 Cookie 和刷新凭据保存在 `auth/bilibili/credential.json`；`cookies.txt` 为 yt-dlp 兼容副本。`auth/` 已加入 Git 忽略。文件含登录凭据，应只在本机由本用户使用；工具结果和普通日志不返回这些内容。
 
 ```powershell
-& 'D:\IA\apps\video-reader\run.ps1' login start
+& '.\run.ps1' login start
 # Agent 打开返回的 qr_image_path，用户扫码并确认后：
-& 'D:\IA\apps\video-reader\run.ps1' login poll 'login_返回的ID' --wait 20
-& 'D:\IA\apps\video-reader\run.ps1' login status
-& 'D:\IA\apps\video-reader\run.ps1' login refresh
-& 'D:\IA\apps\video-reader\run.ps1' login logout
+& '.\run.ps1' login poll 'login_返回的ID' --wait 20
+& '.\run.ps1' login status
+& '.\run.ps1' login refresh
+& '.\run.ps1' login logout
 ```
 
 Agent 负责这些调用，日常使用不要求用户运行命令或导出 Cookie。MCP 的 `bilibili_login(action="start")` 直接返回二维码图片，`poll` 用不透明的 `login_id` 继续查询。登录过程中若后续验证暂时断网，已确认的二维码响应仍会保留，可继续 poll，不需要重新消费二维码密钥。
@@ -283,7 +276,7 @@ Gemini 仅保留为可选入口。需要使用时，用户显式将本组件 `co
 
 ## 阅读流程说明
 
-身份：当前 0.11.0 工作区 / 本地生成薄适配器 0.6.0 的操作参考。2026-10-29 已确认及时回答、关键疑点深入的体验，见 [决定](decisions.md)。下文说明现有工具机制；源码 Skill/MCP 与生成薄适配器已同步及时回答的行为；全片逐段校对不再是每次回答的前置条件。默认新时序 OCR 关闭，文字阅读只复用已有核验；temporal=true、verify=true 或 evidence 视图按需核查。不要把工具的校对保存能力等同于 Reader 会独立产出语义校对稿。
+身份：当前 0.11.1 工作区 / 本地生成薄适配器 0.6.1 的操作参考。2026-10-29 已确认及时回答、关键疑点深入的体验，见 [决定](decisions.md)。下文说明现有工具机制；源码 Skill/MCP 与生成薄适配器已同步及时回答的行为；全片逐段校对不再是每次回答的前置条件。默认新时序 OCR 关闭，文字阅读只复用已有核验；temporal=true、verify=true 或 evidence 视图按需核查。不要把工具的校对保存能力等同于 Reader 会独立产出语义校对稿。
 
 使用入口见 [README](../README.md)，现有操作步骤见 [阅读 Skill](../skill/SKILL.md)；历史计数和测试范围回到对应验收。
 

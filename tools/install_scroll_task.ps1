@@ -1,15 +1,16 @@
-param()
+param([string]$ConfigPath)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'scheduled_task_action.ps1')
 $root = Split-Path -Parent $PSScriptRoot
-$config = Get-Content -LiteralPath (Join-Path $root 'config.json') -Raw | ConvertFrom-Json
+$configFile = Resolve-ScrollScheduledConfig $ConfigPath
+$config = Get-Content -LiteralPath $configFile -Raw | ConvertFrom-Json
 if (-not $config.agent.daily.enabled) { throw 'Enable the explicitly authorized daily trial first.' }
 if ((Get-TimeZone).BaseUtcOffset -ne [TimeSpan]::FromHours(8) -or $config.agent.daily.timezone -ne '+08:00') {
     throw 'This local daily task requires the documented Beijing/UTC+08 Windows timezone.'
 }
 $name = 'ScrollAgent-HomepageFirst-' + $config.agent.delivery.recipient_uid
 $runner = Join-Path $root 'tools/run_scroll_daily.ps1'
-$launch = Get-ScrollScheduledLaunch -Task Daily
+$launch = Get-ScrollScheduledLaunch -Task Daily -ConfigPath $configFile
 $existing = Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue
 if ($existing -and -not (Test-ScrollScheduledLaunch -Existing $existing -Launch $launch)) {
     throw 'A task with this name is not managed by this installation.'
@@ -23,4 +24,4 @@ Register-ScheduledTask -TaskName $name -InputObject $definition -Force | Out-Nul
 if ($existing -and $existing.State -eq 'Disabled') { Disable-ScheduledTask -TaskName $name | Out-Null }
 $info = Get-ScheduledTaskInfo -TaskName $name
 @{task_name=$name; next_run=$info.NextRunTime.ToString('o'); time=$config.agent.daily.time; timezone=$config.agent.daily.timezone;
-  logon_type='Interactive'; runner=$runner; catch_up=$false; wake_computer=$false; max_runtime_minutes=30} | ConvertTo-Json
+  logon_type='Interactive'; runner=$runner; config_path=$configFile; catch_up=$false; wake_computer=$false; max_runtime_minutes=30} | ConvertTo-Json

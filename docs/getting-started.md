@@ -17,7 +17,7 @@
 
 如果不能让 uv 下载 Python，先自行安装 Python 3.12。FFmpeg 解压后，需要把包含 `ffmpeg.exe` 和 `ffprobe.exe` 的目录加入 PATH。
 
-打开 [下载页](https://github.com/Kandecho/Video-Reader/releases/tag/v0.11.0)，下载 `video-reader-0.11.0-source.zip` 并解压。以下命令都在解压后含有 `bootstrap.ps1` 的目录执行；目录可以包含中文和空格。
+打开 [下载页](https://github.com/Kandecho/Video-Reader/releases/tag/v0.11.1)，下载 `video-reader-0.11.1-source.zip` 并解压。以下命令都在解压后含有 `bootstrap.ps1` 的目录执行；目录可以包含中文和空格。
 
 ## 2. 安装并检查
 
@@ -27,6 +27,8 @@
 & './bootstrap.ps1'
 & './run.ps1' doctor
 ```
+
+安装默认绑定解压目录的 `config.json`。原来使用外置配置的用户请先看[持久绑定和临时切换](installation.md#持久绑定和临时切换)，显式提供 `-ConfigPath`。
 
 安装脚本准备独立 Python 环境、初始配置，以及 Codex / Claude Code 的接入文件。它不会下载语音模型，也不会覆盖已有配置。
 

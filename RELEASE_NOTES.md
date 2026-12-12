@@ -1,27 +1,19 @@
-# Video Reader 0.11.0
+# Video Reader 0.11.1
 
 **GPT-6.3 Astra uses `video_read`. But every agent can be a *Video Reader*.**
 
-Save an observation from a native video tool. Find it from a different agent. Request a clip, a frame, the original audio or just the transcript when you need another look.
+这次修复让不同安装目录和不同助手使用的配置更容易核对。资料库、媒体缓存、既有校对和任务记录沿用原格式。
 
-## 从任何一步接入
+## 升级时先确认配置位置
 
-- **只存结果**　用 `video_library` 或 `video-reader library` 直接登记来源、正文、作者和时间。可关联多条视频、回查旧稿、归档、导出。无需先下载或创建任务。
-- **换助手继续**　用同一配置搜索成果和本地字幕，按时间、画面或语音段回看。区分作者提供的时间和材料自身的时间。正文存入本地 SQLite，外部附件以路径和哈希引用。
-- **按能力取材**　`video_open` 支持只取原片和只读已有文字。`video_media` 可提取 H.264 片段、WAV 和短音频块。图文模型仍可逐帧核对。宿主决定如何理解材料，Reader 不自动调用云模型。
-- **继续使用原有工作流**　保留任务历史、校对和 Scroll。此次更新不会启动调度、收件或投递。修复同一时间内目录手动编辑可能遮盖较新成果的问题。
+- **使用默认配置**　下载 `video-reader-0.11.1-source.zip`，在解压目录按[安装说明](https://github.com/Kandecho/Video-Reader/blob/v0.11.1/docs/installation.md)准备环境。新目录默认使用自己的 `config.json`。
+- **已有资料保存在其他目录**　升级时显式指定原配置文件。Windows 使用 `./bootstrap.ps1 -ConfigPath "配置文件的完整路径"`，直接生成插件使用 `python tools/build_plugins.py --config "配置文件的完整路径"`。核对 `config_path` 和资料库位置后重新安装薄插件并打开新会话。请保留原配置和数据。
+- **临时切换**　直接运行 CLI 仍可用 `VIDEO_READER_CONFIG` 和 `VIDEO_READER_HOME`。生成插件和登记 Windows 计划任务时，临时变量不会被固化。外置计划任务使用相同的 `-ConfigPath` 参数。升级不会启动收件、调度或投递。
 
-## 安装与升级
+## 其他变化
 
-下载 **video-reader-0.11.0-source.zip**，按[首次使用](https://github.com/Kandecho/Video-Reader/blob/v0.11.0/docs/getting-started.md)安装。Python 3.12 用户也可在解压目录运行 `python -m pip install ".[mcp]"`。处理媒体需要 FFmpeg 和 ffprobe。仅使用资料库可从[示例](https://github.com/Kandecho/Video-Reader/blob/v0.11.0/docs/library.md)开始。
+- 操作示例从安装目录运行。`doctor` 和插件生成结果均显示实际配置文件路径。
+- 源码分发改用明确的文件清单，排除散落在代码、测试及文档目录中的额外本地文件。
+- Codex 和 Claude Code 薄插件生成版本为 0.6.1。随附的 DSH 和 MCPB 适配器继续使用 0.2.0。
 
-Windows 的 DSH 和两个 MCPB 薄包版本为 0.2.0，均需先安装核心。Codex 和 Claude Code 的薄插件由源码生成，版本 0.6.0。保留原配置、登录、资料库、模型和材料，在新目录安装、复验、再切换宿主。重新生成适配器并重连 MCP。回退时恢复原安装路径和配置。凭据、私人材料和模型权重均不随包发布。
-
-## 实测范围
-
-- **Windows** 通过独立目录安装、CLI、MCP 和两份 MCPB 的 stdio 验证。Codex 原生工具读取合成音画后，CLI 保存结果，Codex CLI 与 DeepSeek DSH 跨模型查回。
-- **Ubuntu 和 macOS** 通过[干净安装和专项测试](https://github.com/Kandecho/Video-Reader/actions/workflows/portable.yml)，覆盖资料库、合成媒体、stdio 和运行目录。个人自动化仅提供 Windows 脚本。
-- **Antigravity** 的 Gemini 4 Neon 通过原生文件读取识别了合成 MP4 中的音画变化顺序。交接音频时，工具同时标明片段时长和原片范围，方便核对模型给出的时间。
-- 共享路径需宿主可访问，发送给外部模型前请确认授权。音频块的接收能力依宿主而异。历史开发证据请在[完整仓库](https://github.com/Kandecho/Video-Reader/tree/v0.11.0)查看。
-
-[安装与平台说明](https://github.com/Kandecho/Video-Reader/blob/v0.11.0/docs/installation.md) · [11 月预发布说明](https://github.com/Kandecho/Video-Reader/blob/65c864c/RELEASE_NOTES.md)
+[首次使用](https://github.com/Kandecho/Video-Reader/blob/v0.11.1/docs/getting-started.md) · [资料库与媒体工具](https://github.com/Kandecho/Video-Reader/blob/v0.11.1/docs/library.md) · [0.11.0 发行记录](https://github.com/Kandecho/Video-Reader/releases/tag/v0.11.0)

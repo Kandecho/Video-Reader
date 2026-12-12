@@ -12,7 +12,7 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/Kandecho/Video-Reader/releases/download/v0.11.0/scroll-agent-0.2.0.mcpb",
+      "identifier": "https://github.com/Kandecho/Video-Reader/releases/download/v0.11.1/scroll-agent-0.2.0.mcpb",
       "fileSha256": "454c9f23e48378e2e930dbe755190c530bf2c36e0dbde6d3c616afc6fb84fc6f",
       "transport": {
         "type": "stdio"

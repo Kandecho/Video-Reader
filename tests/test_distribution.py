@@ -1,6 +1,7 @@
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -15,6 +16,33 @@ spec.loader.exec_module(candidate)
 
 
 class SourceDistributionTests(unittest.TestCase):
+    def test_repack_excludes_local_files_even_inside_source_and_docs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / 'source'
+            candidate.build(root)
+            probes = ('config.json', 'auth/private.txt', 'data/private.json', 'tests/config.json',
+                      'docs/local.md', 'video_reader/local.json', 'reading_tasks/temp.py',
+                      'scroll_agent/notes.txt', 'integrations/codex/video-reader/.mcp.json')
+            for name in probes:
+                path = root / name
+                path.parent.mkdir(exist_ok=True, parents=True)
+                path.write_text('private marker')
+            result = Path(temp) / 'repacked'
+            candidate.build(result, root=root)
+            self.assertEqual((root / 'candidate-manifest.json').read_bytes(),
+                             (result / 'candidate-manifest.json').read_bytes())
+            self.assertFalse(any((result / p).exists() for p in probes))
+
+    def test_public_package_includes_tracked_python_modules(self):
+        if not (ROOT / '.git').exists():
+            self.skipTest('Only a Git checkout can check new module coverage')
+        # Windows can drop empty Git values from the native environment after patch.dict.
+        names = subprocess.check_output(['git', 'ls-files', '-z', '--', *candidate.MODULES],
+                                        cwd=ROOT, env=os.environ.copy()).decode('utf8').split('\0')
+        listed = {f'{folder}/{module}.py' for folder, modules in candidate.MODULES.items()
+                  for module in modules.split()}
+        self.assertEqual({n for n in names if n.endswith('.py')}, listed)
+
     def test_clean_candidate_builds_catalog_and_ships_link_checks(self):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / 'candidate'

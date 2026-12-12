@@ -35,18 +35,20 @@
 
 ## CLI
 
+以下 PowerShell 命令从安装目录运行。
+
 ```powershell
-& 'D:\IA\apps\video-reader\scroll.ps1' inbox-sync
-& 'D:\IA\apps\video-reader\scroll.ps1' inbox-status
-& 'D:\IA\apps\video-reader\scroll.ps1' inbox-history --query '关键词' --limit 20
-& 'D:\IA\apps\video-reader\scroll.ps1' inbox-history 'im_消息ID'
-& 'D:\IA\apps\video-reader\scroll.ps1' inbox-enqueue 'im_消息ID' --index 0 --task '明确要求'
-& 'D:\IA\apps\video-reader\scroll.ps1' queue-add 'BV1E1421t7m2?p=2' --task '关注第二P'
-& 'D:\IA\apps\video-reader\scroll.ps1' queue-list
-& 'D:\IA\apps\video-reader\scroll.ps1' queue-first 'q_任务ID'
-& 'D:\IA\apps\video-reader\scroll.ps1' queue-update 'q_任务ID' --state paused --reason '稍后处理'
-& 'D:\IA\apps\video-reader\scroll.ps1' queue-update 'q_任务ID' --state pending
-& 'D:\IA\apps\video-reader\scroll.ps1' queue-history 'q_任务ID'
+& '.\scroll.ps1' inbox-sync
+& '.\scroll.ps1' inbox-status
+& '.\scroll.ps1' inbox-history --query '关键词' --limit 20
+& '.\scroll.ps1' inbox-history 'im_消息ID'
+& '.\scroll.ps1' inbox-enqueue 'im_消息ID' --index 0 --task '明确要求'
+& '.\scroll.ps1' queue-add 'BV1E1421t7m2?p=2' --task '关注第二P'
+& '.\scroll.ps1' queue-list
+& '.\scroll.ps1' queue-first 'q_任务ID'
+& '.\scroll.ps1' queue-update 'q_任务ID' --state paused --reason '稍后处理'
+& '.\scroll.ps1' queue-update 'q_任务ID' --state pending
+& '.\scroll.ps1' queue-history 'q_任务ID'
 ```
 
 queue-update 还支持 --priority、--task、--revision，或 --payload 指定 UTF-8 JSON 的 state/priority/task/reason/expected_revision。queue-list 的 --state all 查全部。各历史/列表命令用 --cursor 继续 next_cursor；--limit 默认 20，范围 1–100。旧 `run.ps1 agent ...` 桥保留同样操作。Inbox/队列命令不接受 --deliver；inbox-sync 不接受 --offline，其余查询不会构造网络 Platform。

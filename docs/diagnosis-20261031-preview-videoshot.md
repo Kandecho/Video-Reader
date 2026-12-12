@@ -1,7 +1,7 @@
 # 诊断：preview 无画面、open 间歇失败与 ASR 幻觉
 
 日期：2026-10-31
-组件：`D:/IA/apps/video-reader`（yt-dlp 2026.08.19）
+组件：当时的本地安装目录（yt-dlp 2026.08.19）
 样本：
 - `BV1KLxN6ZERf`（伊莉丝Lys，929s，cid 43165682580）
 - `BV1QHxe6jEF9`（李好帅步履不停，1162s）复测

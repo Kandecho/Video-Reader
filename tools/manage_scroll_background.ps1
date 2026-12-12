@@ -1,13 +1,14 @@
 param(
     [ValidateSet('Install','Status','Remove','Plan')][string]$Action = 'Status',
-    [ValidateRange(1,1440)][int]$IntervalMinutes
+    [ValidateRange(1,1440)][int]$IntervalMinutes,
+    [string]$ConfigPath
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'scheduled_task_action.ps1')
 $componentRoot = Split-Path -Parent $PSScriptRoot
 $runtime = Join-Path $componentRoot '.venv/Scripts/python.exe'
 $launcher = Join-Path $componentRoot 'launch_scroll.py'
-$env:VIDEO_READER_CONFIG = Join-Path $componentRoot 'config.json'
+$configFile = Resolve-ScrollScheduledConfig $ConfigPath
 $env:PYTHONIOENCODING = 'utf-8'
 $legacyName = 'Video Reader Inbox Queue'
 
@@ -23,11 +24,11 @@ if ($PSBoundParameters.ContainsKey('IntervalMinutes')) {
     $temporaryPayload = [IO.Path]::GetTempFileName()
     try {
         @{ interval_minutes=$IntervalMinutes } | ConvertTo-Json | Set-Content -LiteralPath $temporaryPayload -Encoding utf8
-        $updated = & $runtime -X utf8 -I $launcher background-config --payload $temporaryPayload
+        $updated = & $runtime -X utf8 -I $launcher --config $configFile background-config --payload $temporaryPayload
         if ($LASTEXITCODE -ne 0) { throw 'Background policy update failed.' }
     } finally { Remove-Item -LiteralPath $temporaryPayload -Force }
 }
-$rawStatus = & $runtime -X utf8 -I $launcher background-status
+$rawStatus = & $runtime -X utf8 -I $launcher --config $configFile background-status
 if ($LASTEXITCODE -ne 0) { throw 'Cannot read background policy.' }
 $policy = ($rawStatus | ConvertFrom-Json).policy
 $windowStart = [TimeSpan]::ParseExact($policy.window_start, 'hh\:mm', [Globalization.CultureInfo]::InvariantCulture)
@@ -36,14 +37,16 @@ $duration = $windowEnd - $windowStart
 if ($duration -le [TimeSpan]::Zero) { $duration = $duration.Add([TimeSpan]::FromDays(1)) }
 $wallStart = [DateTime]::SpecifyKind((Get-Date).Date.Add($windowStart), [DateTimeKind]::Unspecified)
 $startAt = [DateTimeOffset]::new($wallStart, [TimeSpan]::FromMinutes($policy.timezone_offset_minutes)).LocalDateTime
-$legacyLaunch = Get-ScrollScheduledLaunch -Task Intake
+$legacyLaunch = Get-ScrollScheduledLaunch -Task Intake -ConfigPath $ConfigPath
 $baseArguments = $legacyLaunch.LegacyArguments -replace ' -Mode Intake$', ''
 $plans = @(
     @{ name='Video Reader Inbox Intake'; mode='Intake'; interval_minutes=$policy.intake_interval_minutes },
     @{ name='Video Reader Task Queue'; mode='Queue'; interval_minutes=$policy.queue_interval_minutes }
 )
 foreach ($plan in $plans) {
-    $plan.launch = Get-ScrollScheduledLaunch -Task $plan.mode
+    $plan.launch = if ($plan.mode -eq 'Intake') { $legacyLaunch } else {
+        Get-ScrollScheduledLaunch -Task $plan.mode -ConfigPath $ConfigPath
+    }
     $plan.arguments = $plan.launch.Arguments
     $plan.execute = $plan.launch.Execute
     $plan.window_start = $policy.window_start
@@ -61,12 +64,12 @@ if ($Action -eq 'Status') {
         $task = Find-ComponentTask $plan.name
         if ($null -eq $task) { @{ installed=$false; task=$plan.name }; continue }
         $info = $task | Get-ScheduledTaskInfo
-        @{ installed=$true; task=$plan.name; state=[string]$task.State; last_run=$info.LastRunTime;
+        @{ installed=$true; task=$plan.name; matches_binding=(Test-ScrollScheduledLaunch -Existing $task -Launch $plan.launch); state=[string]$task.State; last_run=$info.LastRunTime;
            next_run=$info.NextRunTime; last_result=$info.LastTaskResult;
            interval=$task.Triggers.Repetition.Interval; start=$task.Triggers.StartBoundary;
            duration=$task.Triggers.Repetition.Duration }
     }
-    @{ tasks=@($items); legacy_installed=($null -ne (Find-ComponentTask $legacyName)) } | ConvertTo-Json -Depth 5
+    @{ tasks=@($items); config_path=$configFile; legacy_installed=($null -ne (Find-ComponentTask $legacyName)) } | ConvertTo-Json -Depth 5
     exit 0
 }
 # Validate ownership of every task before replacing or removing any of them.
@@ -78,7 +81,7 @@ foreach ($plan in $plans) {
     $plan.was_disabled = ($existing -and $existing.State -eq 'Disabled')
 }
 $legacy = Find-ComponentTask $legacyName
-if ($legacy -and (@($legacy.Actions).Count -ne 1 -or $legacy.Actions.Execute -ine $legacyLaunch.LegacyExecute -or $legacy.Actions.Arguments -cne $baseArguments)) {
+if ($legacy -and ($legacyLaunch.External -or @($legacy.Actions).Count -ne 1 -or $legacy.Actions.Execute -ine $legacyLaunch.LegacyExecute -or $legacy.Actions.Arguments -cne $baseArguments)) {
     throw '旧合并任务属于不同入口，未覆盖。'
 }
 if ($Action -eq 'Remove') {

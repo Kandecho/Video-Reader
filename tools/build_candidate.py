@@ -34,7 +34,63 @@ FILES = [
     'validation/mcp-registry-20261104/report-source.md', 'validation/mcp-registry-20261104/summary.json',
     'validation/prepush-20261116/README.md', 'validation/prepush-20261116/summary.json',
     'validation/dsh-community-20261105/report-source.md',
+    'video_reader/defaults.json',
+    'docs/README.md',
+    'docs/architecture-20261104.md',
+    'docs/background-consumption.md',
+    'docs/capabilities.md',
+    'docs/content-index.md',
+    'docs/daily-trial.md',
+    'docs/decisions.md',
+    'docs/diagnosis-20261031-preview-videoshot.md',
+    'docs/discovery.md',
+    'docs/dsh.md',
+    'docs/get-start-20261021.md',
+    'docs/getting-started.md',
+    'docs/handoff.md',
+    'docs/history-index.md',
+    'docs/master-catalog.md',
+    'docs/mcp-registry.md',
+    'docs/registry.md',
+    'docs/related-projects.md',
+    'docs/刷视频agent-idea.md',
 ]
+
+# Explicit source membership works in both Git checkouts and extracted ZIPs.
+MODULES = {
+    'reading_tasks': """
+        __init__ api batch catalog cli consume context control followups legacy metrics queue store triage
+        visual workflows
+    """,
+    'scroll_agent': """
+        __init__ agent background batch cli delivery host inbox mcp_server memory queue reports runtime
+        schedule triage
+    """,
+    'tests': """
+        test_agent test_agent_runtime test_aligned_danmaku test_architecture_fixes
+        test_architecture_repairs test_background test_bilibili_auth test_bilibili_material test_catalog
+        test_catalog_api test_catalog_links test_cloud test_community test_consume_context test_content
+        test_correction test_delivery test_diagnosis_repairs test_discovery test_distribution
+        test_dsh_index test_followups test_followups_api test_formal_catalog test_foundations
+        test_host_backend test_host_transport test_jobs test_library test_material_catalog
+        test_material_interfaces test_mcpb test_network_guard test_network_wait test_observation
+        test_platform_boundaries test_plugins test_portable_runtime test_process_stdin test_qwen
+        test_qwen_pipeline test_read_efficiency test_reader test_reading_tasks test_scheduled_launcher
+        test_scroll_batch test_scroll_daily test_scroll_inbox test_scroll_runtime test_scroll_triage
+        test_selected_reading test_source_frames test_stdio_encoding test_task_consume test_task_fields
+        test_task_review test_task_workflows test_visual_observe
+    """,
+    'video_reader': """
+        __init__ __main__ acquisition_budget aligned_danmaku audio bilibili_auth bilibili_material
+        capability_identity catalog cli cloud common community content delivery discovery downloader_worker
+        export frame_detail host_runtime job_worker jobs library mcp_content mcp_server media observation
+        platform preview processes qwen qwen_pipeline qwen_worker reader reading_policy recognition
+        relisten relisten_worker resources review sources speech uploader vision youtube_auth
+    """,
+    'video_reader/vendor': """
+        __init__ frames gemini runtime transcribe
+    """,
+}
 
 
 def build(destination, root=ROOT):
@@ -43,30 +99,23 @@ def build(destination, root=ROOT):
         raise ValueError('Candidate destination must not exist')
     if destination == root or root.is_relative_to(destination):
         raise ValueError('Candidate destination must not contain the source checkout')
-    selected = {name: name for name in FILES}
-    # Public operation references link to other top-level docs; keep those routes
-    # available in the source archive without including runtime evidence/logs.
-    for path in (root / 'docs').glob('*.md'):
-        selected[path.relative_to(root).as_posix()] = path.relative_to(root).as_posix()
-    for folder in ('video_reader', 'scroll_agent', 'reading_tasks', 'tests'):
-        for path in (root / folder).rglob('*'):
-            if path.is_file() and path.suffix in ('.py', '.json', '.txt', '.md') and '__pycache__' not in path.parts:
-                selected[path.relative_to(root).as_posix()] = path.relative_to(root).as_posix()
-    missing = [name for name in selected if not (root / name).is_file()]
-    if missing:
-        raise ValueError('Required candidate files missing: ' + ', '.join(missing))
+    selected = [*FILES, *(f'{folder}/{module}.py' for folder, names in MODULES.items()
+                           for module in names.split())]
+    for name in selected:
+        path = root / name
+        if not path.is_file() or path.resolve() != path:
+            raise ValueError(f'Missing or redirected candidate file: {name}')
     destination.mkdir(parents=True)
     manifest = {}
-    for relative, target in sorted(selected.items()):
-        original = root / relative
+    for target in sorted(selected):
+        original = root / target
         output = destination / target
         output.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(original, output)
         manifest[target] = hashlib.sha256(output.read_bytes()).hexdigest()
     (destination / '.gitignore').write_text('.venv/\n__pycache__/\n*.pyc\n*.egg-info/\nconfig.json\n.private/\ndata/\nauth/\nmodels/\nruntimes/\nresearch/\nintegrations/\n.test-work/\n', encoding='utf-8')
-    for name in ('.gitignore',):
-        manifest[name] = hashlib.sha256((destination / name).read_bytes()).hexdigest()
-    version=tomllib.loads((root/'pyproject.toml').read_text(encoding='utf-8-sig'))['project']['version']
+    manifest['.gitignore'] = hashlib.sha256((destination / '.gitignore').read_bytes()).hexdigest()
+    version = tomllib.loads((destination / 'pyproject.toml').read_text(encoding='utf-8-sig'))['project']['version']
     report = {'version': version, 'files': manifest, 'publication': 'source_release_candidate',
               'original_code_license': 'MIT', 'credential_and_model_files_included': False}
     (destination / 'candidate-manifest.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')

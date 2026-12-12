@@ -20,10 +20,12 @@ Reader 0.10.0rc3 新增 `video_comments` 和 `video_danmaku`，CLI 分别为 `co
 
 MCP `video_uploader_videos(source, page=1, offline=False)`；CLI：
 
+以下 PowerShell 命令从安装目录运行。
+
 ```powershell
-& 'D:\IA\apps\video-reader\run.ps1' uploader-videos 'BV1ptnb6uEES' --page 1
-& 'D:\IA\apps\video-reader\run.ps1' uploader-videos 'https://space.bilibili.com/UID/video' --page 2
-& 'D:\IA\apps\video-reader\run.ps1' uploader-videos 'UID' --page 2 --offline
+& '.\run.ps1' uploader-videos 'BV1ptnb6uEES' --page 1
+& '.\run.ps1' uploader-videos 'https://space.bilibili.com/UID/video' --page 2
+& '.\run.ps1' uploader-videos 'UID' --page 2 --offline
 ```
 
 UID 为正整数。空间链接支持 `/video` 与 `/upload/video`；BV 或视频链接先解析 owner.mid。一次只取一页，page 为 1–1000 范围内且不超过平台报告总页数的整数；采用平台原生页大小，目前为 30，不提供会造成漏项的任意 page-size。已读或已缓存作品仍列出，不将搜索筛选逻辑套到完整作品枚举。
@@ -52,9 +54,9 @@ UID 为正整数。空间链接支持 `/video` 与 `/upload/video`；BV 或视�
 共同支持 offline=False、include_comments=False。密集模式默认 48 张；设置 max_frames 覆盖张数，不改变密度名称。原生分镜下载上限为 light 两张雪碧图、dense 八张，实际独立帧数可能少于请求数。默认保持轻量；风格、转场、幻灯片和分镜比较按任务选 dense，不把它设为所有阅读或日推的全局默认。
 
 ```powershell
-& 'D:\IA\apps\video-reader\run.ps1' preview 'BV1ptnb6uEES'
-& 'D:\IA\apps\video-reader\run.ps1' preview 'BV1ptnb6uEES' --density dense --max-frames 48 --contact-sheet
-& 'D:\IA\apps\video-reader\run.ps1' preview-batch 'BV1ptnb6uEES' 'BV1v1HA6REgb' --density dense
+& '.\run.ps1' preview 'BV1ptnb6uEES'
+& '.\run.ps1' preview 'BV1ptnb6uEES' --density dense --max-frames 48 --contact-sheet
+& '.\run.ps1' preview-batch 'BV1ptnb6uEES' 'BV1v1HA6REgb' --density dense
 ```
 
 Reader 优先复用同账号、同视频分 P 的完整媒体缓存及已有抽帧；缺少对应密度时只做本地抽帧，不运行 ASR/OCR 或重新下载。由此取得的 source_frame 保留精确源时间及 source_session_id。否则用平台原生分镜，precision 为 approximate_native_snapshot，时间为平台索引的近似值。保留黑场、纯色场景；仅合并同一原生格子，不按颜色判空。拼图每格有序号和源时间，标题标识 BV/P 与精度类型。

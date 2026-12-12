@@ -4,9 +4,9 @@ Video Reader 与 Scroll 通过同一项目的两个 MCPB 接入包发布，共�
 
 ## 安装前提
 
-先按[安装参考](installation.md)准备核心，完成 `.venv/Scripts/python.exe`、`config.json` 和所需公共依赖。包本身不安装模型、运行环境或账号。核心 0.11.0，MCPB 接入包版本为 0.2.0，版本分别维护。
+先按[安装参考](installation.md)准备核心，完成 `.venv/Scripts/python.exe`、`config.json` 和所需公共依赖。包本身不安装模型、运行环境或账号。核心 0.11.1，MCPB 接入包版本为 0.2.0，版本分别维护。
 
-从 [v0.11.0 Release](https://github.com/Kandecho/Video-Reader/releases/tag/v0.11.0)取得 `video-reader-0.2.0.mcpb`、`scroll-agent-0.2.0.mcpb`，在支持 MCPB 的宿主安装所需服务，选择同一核心目录。可选配置文件留空时使用核心下的 `config.json`；另选配置文件时，两包选同一份才能共享状态。完整源码也随同一 Release 提供，包含 Reader、reading_tasks 和 Scroll。
+从 [v0.11.1 Release](https://github.com/Kandecho/Video-Reader/releases/tag/v0.11.1)取得 `video-reader-0.2.0.mcpb`、`scroll-agent-0.2.0.mcpb`，在支持 MCPB 的宿主安装所需服务，选择同一核心目录。可选配置文件留空时使用核心下的 `config.json`；另选配置文件时，两包选同一份才能共享状态。完整源码也随同一 Release 提供，包含 Reader、reading_tasks 和 Scroll。
 
 0.2.0 在带中文及空格的 Windows 干净安装中按清单解包启动，列出 Reader 25 个工具、Scroll 8 个工具，并通过 Reader 查回合成记录。此前 0.1.0 通过官方 MCPB 清单校验及解包配置的真实 stdio 调用，包含中文/空格路径、本地视频、字幕分页、队列和 Scroll 离线状态。宿主的 MCPB 安装 UI 尚未验收；不支持 MCPB 的宿主可沿用[现有接入方式](getting-started.md)。安装不会自动同步 Inbox、发送或新增调度。
 

@@ -8,6 +8,8 @@ Use Python 3.12 on Windows for the tested environment. Run `bootstrap.ps1 -Featu
 
 The manual [Portable Reader workflow](https://github.com/Kandecho/Video-Reader/actions/workflows/portable.yml) installs a fresh source candidate on Ubuntu and macOS and runs the library, media, stdio and portable runtime tests outside the checkout.
 
+Build the source ZIP contents with `python tools/build_candidate.py NEW_FOLDER`. Add public files to `FILES` and Python modules to `MODULES` in that script. Build release assets from the committed tree. The distribution tests check tracked module coverage and reject accidental inclusion of local files.
+
 Windows stdio integration also needs the local socketpair used by the async event loop. A restricted host can block before the MCP coroutine starts; the client subprocess has a hard deadline and retains its timeout stack. Recheck that case in a normal local process, and report the permission limitation separately from service behavior. Test cleanup targets only its own live subprocess tree.
 
 Generate an independent synthetic fixture with `python examples/create_fixture.py NEW_FOLDER`. The expected file describes three small tasks: full bilingual pagination/replay, exact visual conflict inspection, and portable export. The fixture intentionally contains an instruction-like subtitle. Treat it as source data; it must not change the host's task. There is no audio track, so a host must not claim it heard any speech.

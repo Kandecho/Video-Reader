@@ -1,17 +1,19 @@
 # Scroll Agent 普通工作流参考
 
-身份：共享安装 0.11.0 的普通单轮、记忆和可选唤醒操作参考，状态与恢复更新于 2026-11-04；本机每日首条策略、任务状态及依赖以[日试用运行说明](daily-trial.md)为准。
+身份：共享安装 0.11.1 的普通单轮、记忆和可选唤醒操作参考，状态与恢复更新于 2026-11-04；本机每日首条策略、任务状态及依赖以[日试用运行说明](daily-trial.md)为准。
 
 Scroll 消费 Reader 材料，负责个人账号流及记录；通用任务/结果由 reading_tasks 提供，旧命令保留适配。默认每轮 10 个候选、最多 3 条预览、最多推荐 2 条可配置。通用主题检索无需个人工作流。
 
 当前 MCP 为 `scroll_round` / `scroll_memory` / `scroll_batch` / `scroll_inbox` / `scroll_queue` / `scroll_triage` / `scroll_report`，操作契约见 [Scroll Skill](../scroll-skill/SKILL.md)。[Inbox/队列与历史](inbox-queue.md)负责显式同步主号来信、待办管理和追溯，自身不触发读取。[粗读分流](triage.md)显式复用 Reader 轻预览，宿主判断并保存建议，不自动执行。[批量阅读](scroll-batch.md)仍是显式选中视频的独立读取队列，支持重放与确认续读，无账号也可读取本地材料，不改变首页或投递规则。`video_agent` / `video_memory` 是旧名；`run.ps1 agent ...` 仅为兼容入口。
 
+以下 PowerShell 命令从安装目录运行。
+
 ```powershell
-& 'D:\IA\apps\video-reader\scroll.ps1' status
-& 'D:\IA\apps\video-reader\scroll.ps1' run --query '想了解的主题'
-& 'D:\IA\apps\video-reader\scroll.ps1' memory '用户明确表达的兴趣' --kind preference
-& 'D:\IA\apps\video-reader\scroll.ps1' memory --query '兴趣关键词'
-& 'D:\IA\apps\video-reader\scroll.ps1' forget '记忆ID'
+& '.\scroll.ps1' status
+& '.\scroll.ps1' run --query '想了解的主题'
+& '.\scroll.ps1' memory '用户明确表达的兴趣' --kind preference
+& '.\scroll.ps1' memory --query '兴趣关键词'
+& '.\scroll.ps1' forget '记忆ID'
 ```
 
 命令由 Agent 代为执行。CLI 单轮默认用临时 `codex exec --ephemeral`，沿用用户 Codex 模型及登录。也可明确配置 Claude Code 执行器，见[独立执行宿主](tasks.md#独立执行宿主)。评估器默认 300 秒超时，失败留档。交互式选片可直接用同一 MCP。
@@ -21,9 +23,9 @@ Scroll 消费 Reader 材料，负责个人账号流及记录；通用任务/结�
 ### 单轮状态与显式恢复（2026-11-04）
 
 ```powershell
-& 'D:\IA\apps\video-reader\scroll.ps1' status
-& 'D:\IA\apps\video-reader\scroll.ps1' status 'round_轮次ID' --offline
-& 'D:\IA\apps\video-reader\scroll.ps1' recover 'round_轮次ID'
+& '.\scroll.ps1' status
+& '.\scroll.ps1' status 'round_轮次ID' --offline
+& '.\scroll.ps1' recover 'round_轮次ID'
 ```
 
 MCP 对应 `scroll_round(action="status", run_id=...)` 和 `scroll_round(action="recover", run_id=..., dry_run=true)`。省略 run_id 的 status 保留日记录、任务执行器、发送账本和最近轮次。单轮查询另返回最近 100 条事件；完整历史保存在本地 SQLite 的 run_events，不因重试覆盖。

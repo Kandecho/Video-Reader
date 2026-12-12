@@ -30,8 +30,10 @@ jobs:
         run: |
           python tools/build_candidate.py "$RUNNER_TEMP/source"
           python -m pip install "$RUNNER_TEMP/source[mcp]"
+          python -I -m unittest discover -s tests -p 'test_distribution.py' -v
           cd "$RUNNER_TEMP"
           export VIDEO_READER_HOME="$RUNNER_TEMP/Reader 数据"
           video-reader doctor
+          python -I -m unittest discover -s source/tests -p 'test_plugins.py' -v
           python -I -m unittest discover -s source/tests -p 'test_library.py' -v
           python -I -m unittest discover -s source/tests -p 'test_portable_runtime.py' -v

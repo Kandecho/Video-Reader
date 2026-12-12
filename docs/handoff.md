@@ -4,9 +4,11 @@
 
 ## 当前源码与已发布版本
 
-12 月 12 日在 05fbaff 整理基线上推进 0.11.0。原 11 月 4 日预发布资产保留。新版本、可下载的适配器和实测范围见[发布说明](../RELEASE_NOTES.md)。[资料库与媒体工具](library.md)可分别使用，不要求先建任务、转写或生成笔记。
+12 月 12 日在 0.11.0 基础上更新至 0.11.1。升级时特别注意[外置配置绑定](installation.md#持久绑定和临时切换)。原 11 月 4 日预发布资产保留。新版本、可下载的适配器和实测范围见[发布说明](../RELEASE_NOTES.md)。[资料库与媒体工具](library.md)可分别使用，不要求先建任务、转写或生成笔记。
 
-Reader、通用任务 reading_tasks、Scroll 保持三个职责域、两套 MCP。Reader 新进程有 25 个工具，Scroll 有 8 个工具。Codex 与 Claude Code 薄插件生成版本 0.6.0，DSH 与 MCPB 0.2.0。生成文件不自动更新宿主安装。旧宿主需要重新连接，源码安装升级时须重装 Python 包，确保包含 reading_tasks。
+Reader、通用任务 reading_tasks、Scroll 保持三个职责域、两套 MCP。Reader 新进程有 25 个工具，Scroll 有 8 个工具。Codex 与 Claude Code 薄插件生成版本 0.6.1，DSH 与 MCPB 0.2.0。生成文件不自动更新宿主安装。旧宿主需要重新连接，源码安装升级时须重装 Python 包，确保包含 reading_tasks。
+
+0.11.1 在 Windows 运行 669 项回归，668 项通过，1 项 Linux 专用检查按平台跳过。默认与外置配置、包含中文和空格的路径、插件迁移与额外本地文件隔离已复验。计划任务以 Plan 和隔离参数记录程序核对，不注册或投递。本机 Codex 已安装 0.6.1，按安装清单启动的两套服务通过工具发现及 Reader 合成样本验证。
 
 12 月 12 日 [Ubuntu 与 macOS 首轮实测](https://github.com/Kandecho/Video-Reader/actions/runs/48919272819)通过。Antigravity CLI 1.5.27 的 Gemini 4 Neon 用原生 read_file 读取 MP4 和 WAV，顺序正确但片段计时发生越界。已在工具返回和操作说明中区分实际时长、片内偏移与原片时间。
 
@@ -22,7 +24,7 @@ Windows 全量回归执行 651 项，650 项通过，1 项原生 Linux 测试按
 
 ## 继续维护时的入口
 
-- 改核心、工具或适配器时，从[贡献与复现](../CONTRIBUTING.md)进入测试和源码候选。新 stdio 进程通过后，按[插件参考](reader-reference.md#codex--claude-code-薄插件-060)核对安装、生成文件和宿主重连。
+- 改核心、工具或适配器时，从[贡献与复现](../CONTRIBUTING.md)进入测试和源码候选。新 stdio 进程通过后，按[插件参考](reader-reference.md#codex--claude-code-薄插件-061)核对安装、生成文件和宿主重连。
 - 接续个人工作流时，先查[日推试用](daily-trial.md)或[后台收件与阅读](background-consumption.md)的现行状态，再用 [任务参考](tasks.md)定位原任务、run 和成果。
 - 11 月 16–18 日的回归、方法实验、输入审计及基础设施审查可在完整仓库从[历史索引](history-index.md#2026-11-16-至-11-18-开发证据)回查。
 

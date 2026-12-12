@@ -39,12 +39,14 @@ Reader MCP 提供 `video_tasks(action, item_id, parameters={...})`。action 使�
 
 CLI 无需 Scroll 入口：
 
+以下 PowerShell 命令从安装目录运行。
+
 ```powershell
-& 'D:\IA\apps\video-reader\tasks.ps1' queue-list --state all
-& 'D:\IA\apps\video-reader\tasks.ps1' queue-add 'D:\Videos\example.mp4' --task '提取项目想法'
-& 'D:\IA\apps\video-reader\tasks.ps1' queue-add 'BV1E1421t7m2' --task '学习一下' --task-type '整理笔记' --task-description '整理职责拆分的原则、代码示例与限制'
-& 'D:\IA\apps\video-reader\tasks.ps1' queue-show 'q_任务ID'
-& 'D:\IA\apps\video-reader\tasks.ps1' queue-result 'q_任务ID' --payload 'D:\Results\result.json' --complete
+& '.\tasks.ps1' queue-list --state all
+& '.\tasks.ps1' queue-add 'D:\Videos\example.mp4' --task '提取项目想法'
+& '.\tasks.ps1' queue-add 'BV1E1421t7m2' --task '学习一下' --task-type '整理笔记' --task-description '整理职责拆分的原则、代码示例与限制'
+& '.\tasks.ps1' queue-show 'q_任务ID'
+& '.\tasks.ps1' queue-result 'q_任务ID' --payload 'D:\Results\result.json' --complete
 ```
 
 result.json 示意：

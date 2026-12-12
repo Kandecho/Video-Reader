@@ -49,7 +49,7 @@ class PluginTests(unittest.TestCase):
         (self.root / 'run.ps1').unlink()
         runtime = (self.root.parent / 'Independent runtime').resolve()
         with patch.object(builder.sys, 'platform', 'linux'), patch.dict(os.environ, {'VIDEO_READER_HOME': str(runtime)}):
-            summary = builder.build(self.root)
+            summary = builder.build(self.root, config=runtime / 'config.json')
             for host in summary['hosts'].values():
                 plugin = Path(host['plugin_root'])
                 servers = json.loads((plugin / '.mcp.json').read_text())['mcpServers']
@@ -63,6 +63,27 @@ class PluginTests(unittest.TestCase):
                     self.assertIn('launch_tasks.py', skill)
                     self.assertIn('--config', skill)
         self.assertFalse(runtime.exists())
+
+    def test_moved_install_rebinds_both_services_and_cli_without_inheriting_test_paths(self):
+        old = self.root
+        moved = old.rename(old.parent / "Moved Reader")
+        for overrides in ({'VIDEO_READER_HOME': str(old)},
+                          {'VIDEO_READER_CONFIG': str(old / 'test.json')}):
+            with self.subTest(overrides=overrides), patch.dict(os.environ, overrides):
+                summary = builder.build(moved)
+                expected = moved / 'config.json'
+                self.assertEqual(summary['config_path'], str(expected))
+                for host in summary['hosts'].values():
+                    plugin = Path(host['plugin_root'])
+                    servers = json.loads((plugin / '.mcp.json').read_text(encoding='utf8'))['mcpServers']
+                    for server in servers.values():
+                        self.assertEqual(server['env']['VIDEO_READER_CONFIG'], str(expected))
+                        self.assertEqual(server['command'], str(moved / self.python))
+                    for skill in plugin.glob('skills/*/SKILL.md'):
+                        text = skill.read_text(encoding='utf8')
+                        self.assertNotIn(old.name, text)
+                        self.assertIn('--config', text)
+                        self.assertIn(expected.as_posix() if sys.platform == 'win32' else str(expected), text)
 
     def test_explicit_plugin_config_takes_precedence(self):
         runtime = (self.root.parent / 'External config.json').resolve()

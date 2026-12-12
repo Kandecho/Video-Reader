@@ -44,7 +44,7 @@
 
 ## 入口、状态与反馈
 
-- 安装/更新时间：`tools/install_scroll_task.ps1`，从 `agent.daily` 读取时间和启用状态。
+- 安装/更新时间：`tools/install_scroll_task.ps1`，从 `agent.daily` 读取时间和启用状态。使用外置配置时显式传入 `-ConfigPath` 和现有文件路径。任务启动和日志使用该配置，更新插件不会改动任务。
 - 任务入口：`tools/run_scheduled_hidden.py --task Daily` → `tools/run_scroll_daily.ps1` → `launch_scroll.py daily --deliver --scheduled`。
 - 手动普通选片：`scroll.ps1 run`，默认仅留档。
 - 查状态：`scroll.ps1 status` 或 `scroll_round(action="status")`。包含当天候选、判断、投递结果、最近日记录及任务最后退出码。

@@ -22,14 +22,16 @@
 
 MCP：`scroll_background(action="status|config|pause|resume|intake|queue|retry|tick|hold", parameters_json="{}")`。已有 MCP 连接需重启加载新动作；CLI 立即使用当前源码。
 
+以下 PowerShell 命令从安装目录运行。
+
 ```powershell
-& 'D:\IA\apps\video-reader\scroll.ps1' background-status
-& 'D:\IA\apps\video-reader\scroll.ps1' background-intake
-& 'D:\IA\apps\video-reader\scroll.ps1' background-queue
-& 'D:\IA\apps\video-reader\scroll.ps1' background-retry --payload 'D:\Results\retry.json'
-& 'D:\IA\apps\video-reader\scroll.ps1' background-pause
-& 'D:\IA\apps\video-reader\scroll.ps1' background-resume
-& 'D:\IA\apps\video-reader\scroll.ps1' background-hold --payload 'D:\Results\hold.json'
+& '.\scroll.ps1' background-status
+& '.\scroll.ps1' background-intake
+& '.\scroll.ps1' background-queue
+& '.\scroll.ps1' background-retry --payload 'D:\Results\retry.json'
+& '.\scroll.ps1' background-pause
+& '.\scroll.ps1' background-resume
+& '.\scroll.ps1' background-hold --payload 'D:\Results\hold.json'
 ```
 
 retry.json 为 `{"run_id":"r_原执行ID"}`。显式重试不受“最多 2 次自动重试”限制，也不重置自动次数；仍受任务状态、时段、资源、暂停及每日/单 run 宿主调用上限控制。不会因前台忙而消耗自动重试次数。
@@ -49,11 +51,13 @@ status 提供 policy、两路 last_intake_tick / last_queue_tick 与结果、暂
 旧 interval_minutes 作为兼容别名同时设置两路，不能与新间隔字段混传。旧数据库按已有值迁移，不重置每日上限或历史；本次再按用户新要求改成 60 / 5。
 
 ```powershell
-& 'D:\IA\apps\video-reader\tools\manage_scroll_background.ps1' -Action Plan
-& 'D:\IA\apps\video-reader\tools\manage_scroll_background.ps1' -Action Install
-& 'D:\IA\apps\video-reader\tools\manage_scroll_background.ps1' -Action Status
-& 'D:\IA\apps\video-reader\tools\manage_scroll_background.ps1' -Action Remove
+& '.\tools\manage_scroll_background.ps1' -Action Plan
+& '.\tools\manage_scroll_background.ps1' -Action Install
+& '.\tools\manage_scroll_background.ps1' -Action Status
+& '.\tools\manage_scroll_background.ps1' -Action Remove
 ```
+
+各操作默认使用安装目录的 `config.json`。外置配置需在 Plan、Install、Status 和 Remove 时传相同的 `-ConfigPath` 文件路径。任务登记后持续使用该文件。Status 的 `matches_binding` 可核对已注册入口。配置不同的同名任务不会自动覆盖或移除。日志跟随 `agent.directory`。
 
 Plan 只预览从策略生成的时段、时区与两路间隔，不访问 Windows 调度器。先 config 改参数，再 Install 重建触发器；调度脚本不再写死 09:00 或 14 小时。旧 Install -IntervalMinutes 仍是兼容覆盖，会同时更新两路，日常应使用新配置字段。
 

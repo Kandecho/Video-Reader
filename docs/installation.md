@@ -2,7 +2,7 @@
 
 第一次使用，请先看 [首次使用指南](getting-started.md)。本页供需要配置模型、平台登录、文件位置或迁移安装的用户查阅。更多入口见 [文档首页](README.md)。
 
-核心 0.11.0，Codex / Claude Code 薄适配器 0.6.0。Windows 用下面的脚本，Linux 和 macOS 见[Python 安装](#用-python-启动核心)。各平台验收范围见[发布说明](../RELEASE_NOTES.md)。
+核心 0.11.1，Codex / Claude Code 薄适配器 0.6.1。Windows 用下面的脚本，Linux 和 macOS 见[Python 安装](#用-python-启动核心)。各平台验收范围见[发布说明](../RELEASE_NOTES.md)。
 
 ## 基础安装与依赖
 
@@ -36,18 +36,34 @@ python3.12 -m venv .venv
 .venv/bin/python -m pip install '.[mcp]'
 export VIDEO_READER_HOME="$HOME/.local/share/VideoReader"
 .venv/bin/video-reader doctor
-.venv/bin/python tools/build_plugins.py
+.venv/bin/python tools/build_plugins.py --config "$VIDEO_READER_HOME/config.json"
 ```
 
 需要 OCR 或 Whisper 时可分别追加安装 `.[vision]`、`.[asr]`。可选 GPU 运行环境及自动调度仍按各自的验证范围使用。Windows 调度脚本仅适用于 Windows。
 
-安装 Python 包后，`video-reader` 和 `video-tasks` 是核心和通用任务 CLI，`scroll-agent` 是个人工作流 CLI。MCP 入口分别是 `video-reader-mcp` 和 `scroll-agent-mcp`。手动配置 MCP 时填入相应入口的绝对路径，并为两服务设置同一个绝对 `VIDEO_READER_CONFIG` 或 `VIDEO_READER_HOME`。源码生成器会把解析后的配置路径写入两套本地薄适配器，也可用 `tools/build_plugins.py --config /path/to/config.json` 显式选定配置。
+安装 Python 包后，`video-reader` 和 `video-tasks` 是核心和通用任务 CLI，`scroll-agent` 是个人工作流 CLI。MCP 入口分别是 `video-reader-mcp` 和 `scroll-agent-mcp`。手动配置 MCP 时填入相应入口的绝对路径，并为两服务设置同一个绝对 `VIDEO_READER_CONFIG` 或 `VIDEO_READER_HOME`。
+
+## 持久绑定和临时切换
+
+0.11.1 起，生成插件默认使用安装目录的 `config.json`。安装、生成插件和注册 Windows 任务均忽略当前终端中的 `VIDEO_READER_CONFIG` 和 `VIDEO_READER_HOME`。这两个变量继续作用于直接启动的 CLI 和手动启动的 MCP。
+
+**已有外置配置的用户升级时请显式传入原配置路径。** 在安装目录运行下列 PowerShell 命令，将示例路径换成自己的文件。首次安装可用 `bootstrap.ps1 -ConfigPath`，它会在文件缺失时创建示例。只重建插件时直接用生成器。
+
+```powershell
+$file = Join-Path $HOME 'VideoReader/config.json'
+& './bootstrap.ps1' -ConfigPath $file
+& './run.ps1' --config $file doctor
+# 已安装核心，仅需更新插件绑定时
+& './.venv/Scripts/python.exe' tools/build_plugins.py --config $file
+```
+
+安装输出、插件生成摘要与 `doctor` 都显示 `config_path`。核对后按[宿主安装步骤](getting-started.md)更新插件并开新会话。仅改终端变量不会更新已安装的插件；移动源码后需重建虚拟环境、重新生成并更新宿主安装。已有自动化如需改变绑定，请另行核对任务归属和原授权，升级不会改写计划任务。
 
 ## 配置与文件位置
 
 配置读取顺序为 CLI 的 `--config`、环境变量 `VIDEO_READER_CONFIG`、`VIDEO_READER_HOME/config.json`。未指定时，源码安装继续使用自身目录的配置。wheel 安装在 Windows 默认使用 `%LOCALAPPDATA%/VideoReader`，在 Linux 使用已设置的绝对 `XDG_DATA_HOME/VideoReader`，其他情况下默认用 `~/.local/share/VideoReader`。
 
-若希望代码与配置、缓存、凭据和模型分开，首次运行前将 `VIDEO_READER_HOME` 指向独立目录。可在该目录放置 `config.json`；没有该文件时使用包内默认值。切换目录后，已有材料仍在它原来的路径，需复用时可指向原配置或单独配置相应路径。
+若希望代码与配置、缓存、凭据和模型分开，CLI 可使用 `VIDEO_READER_HOME` 指向独立目录，插件需显式绑定同一目录下的配置。可在该目录放置 `config.json`；没有该文件时使用包内默认值。切换目录后，已有材料仍在它原来的路径，需复用时可指向原配置或单独配置相应路径。
 
 配置中的相对路径以**配置文件所在目录**为准，不随命令的工作目录变化。以下位置都可以另配到其他磁盘：
 
@@ -109,7 +125,7 @@ Qwen 需要明确选择 `source=qwen`，不会自动作为默认或失败回退�
 
 将新源码解压到新目录，建立环境，并显式配置要复用的模型、登录与数据路径。验证后再让宿主切换过去，保留原目录与配置以便回退。
 
-移动核心或切换配置后重新生成接入文件：
+移动核心后可在新目录重新生成默认接入文件。使用外置配置时请按[持久绑定和临时切换](#持久绑定和临时切换)传入 `--config`。
 
 ```powershell
 & './.venv/Scripts/python.exe' tools/build_plugins.py

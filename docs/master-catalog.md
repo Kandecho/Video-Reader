@@ -65,14 +65,16 @@
 
 ## 维护入口
 
+以下 PowerShell 命令从安装目录运行。
+
 ```powershell
-& 'D:\IA\apps\video-reader\tasks.ps1' queue-list --state all
-& 'D:\IA\apps\video-reader\tasks.ps1' queue-update 'q_任务ID' --payload 'task-update.json'
-& 'D:\IA\apps\video-reader\tasks.ps1' catalog-build
-& 'D:\IA\apps\video-reader\tasks.ps1' catalog-status
-& 'D:\IA\apps\video-reader\tasks.ps1' catalog-update 'q_任务ID' --payload 'metadata.json'
-& 'D:\IA\apps\video-reader\tasks.ps1' followup-list 'q_任务ID'
-& 'D:\IA\apps\video-reader\tasks.ps1' followup-save 'q_任务ID' --payload 'disposition.json'
+& '.\tasks.ps1' queue-list --state all
+& '.\tasks.ps1' queue-update 'q_任务ID' --payload 'task-update.json'
+& '.\tasks.ps1' catalog-build
+& '.\tasks.ps1' catalog-status
+& '.\tasks.ps1' catalog-update 'q_任务ID' --payload 'metadata.json'
+& '.\tasks.ps1' followup-list 'q_任务ID'
+& '.\tasks.ps1' followup-save 'q_任务ID' --payload 'disposition.json'
 ```
 
 任务更新payload例如 `{"task_type":"整理笔记","task_description":null}`，更新类型并明确清空描述，其余字段保留。任务状态和完成方式通过queue-update维护。catalog-update收到task_type、task_description、completion_method时也分流到任务库；其他字段只更新呈现注记。

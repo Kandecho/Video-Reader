@@ -224,7 +224,8 @@ def doctor(reader):
     from .library import Library
     from . import __version__
     speech_status = speech.status(reader.config)
-    return {"version": __version__, "library": str(Library(reader).path), "python": sys.version.split()[0], "ffmpeg": shutil.which("ffmpeg"), "ffprobe": shutil.which("ffprobe"),
+    return {"version": __version__, "config_path": str(reader.config_path), "library": str(Library(reader).path),
+            "python": sys.version.split()[0], "ffmpeg": shutil.which("ffmpeg"), "ffprobe": shutil.which("ffprobe"),
             "python_executable": sys.executable, "python_base": sys.base_prefix,
             "yt_dlp_module": str(importlib.util.find_spec("yt_dlp").origin) if importlib.util.find_spec("yt_dlp") else None,
             "node": shutil.which("node"), "default_reader": reader.config["default_reader"],

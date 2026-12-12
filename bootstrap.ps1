@@ -1,9 +1,14 @@
 param(
     [string]$Python = '3.12',
     [ValidateSet('mcp','vision','asr')][string[]]$Features = @('mcp','vision'),
-    [switch]$FullRuntime
+    [switch]$FullRuntime,
+    [string]$ConfigPath
 )
 $ErrorActionPreference = 'Stop'
+$configFile = if ($ConfigPath) {
+    $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ConfigPath)
+} else { Join-Path $PSScriptRoot 'config.json' }
+if (Test-Path -LiteralPath $configFile -PathType Container) { throw 'ConfigPath must name a file.' }
 if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
     throw 'Install uv, or use Python 3.11+ venv + pip as documented in docs/installation.md.'
 }
@@ -23,12 +28,12 @@ try {
         & uv pip install --python $runtimePython -e $installTarget
     }
     if ($LASTEXITCODE -ne 0) { throw 'Component installation failed' }
-    $configFile = Join-Path $PSScriptRoot 'config.json'
     if (-not (Test-Path -LiteralPath $configFile)) {
-        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'config.example.json') -Destination $configFile
+        [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($configFile)) | Out-Null
+        [IO.File]::Copy((Join-Path $PSScriptRoot 'config.example.json'), $configFile, $false)
     }
-    & $runtimePython (Join-Path $PSScriptRoot 'tools/build_plugins.py') --core-root $PSScriptRoot
+    & $runtimePython (Join-Path $PSScriptRoot 'tools/build_plugins.py') --core-root $PSScriptRoot --config $configFile
     if ($LASTEXITCODE -ne 0) { throw 'Plugin generation failed' }
-    & $runtimePython -I (Join-Path $PSScriptRoot 'launch.py') doctor
+    & $runtimePython -I (Join-Path $PSScriptRoot 'launch.py') --config $configFile doctor
     if ($LASTEXITCODE -ne 0) { throw 'Capability check failed' }
 } finally { Pop-Location }

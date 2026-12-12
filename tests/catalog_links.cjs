@@ -17,18 +17,18 @@ function helpers(href, baseURI, anchors = []) {
   vm.runInContext(declarations + '\nglobalThis.buildLink = link; globalThis.buildArtifactLink = artifactLink;', sandbox);
   return sandbox;
 }
-const catalog = 'file:///D:/IA/apps/video-reader/data/tasks/catalog/index.html';
-const relative = '../../inbox-20261115/buddy-discussion.html';
-const expected = 'file:///D:/IA/apps/video-reader/data/inbox-20261115/buddy-discussion.html';
+const catalog = 'file:///X:/Example/Library/data/tasks/catalog/index.html';
+const relative = '../../reports/example-note.html';
+const expected = 'file:///X:/Example/Library/data/reports/example-note.html';
 for (const page of [catalog, 'about:srcdoc', 'https://preview.example.test/file-view']) {
   const context = helpers(page, catalog);
-  for (const [label, cls] of [['打开笔记', 'main-artifact'], ['buddy-discussion.html', '']]) {
+  for (const [label, cls] of [['打开笔记', 'main-artifact'], ['example-note.html', '']]) {
     const result = context.buildLink(label, relative, cls);
     assert.equal(result.tag, 'a', `${page}: ${label} must remain clickable`);
     assert.equal(result.href, expected, `${page}: ${label} must refer to the original artifact`);
   }
 }
-const artifact = { path: 'D:\\IA\\apps\\video-reader\\data\\inbox-20261115\\buddy-discussion.html', url: relative };
+const artifact = { path: 'X:\\Example\\Library\\data\\reports\\example-note.html', url: relative };
 const mapped = 'https://preview.example.test/authorized/note#review';
 for (const [href, base] of [
   [catalog, catalog], ['about:srcdoc', 'about:blank'],
@@ -36,7 +36,7 @@ for (const [href, base] of [
   ['https://preview.example.test/file-view', 'https://preview.example.test/file-view'],
 ]) {
   const context = helpers(href, base, [{path:artifact.path, href:mapped}]);
-  for (const label of ['打开笔记', 'buddy-discussion.html', '查看副本']) {
+  for (const label of ['打开笔记', 'example-note.html', '查看副本']) {
     const result = context.buildArtifactLink(label, artifact);
     assert.equal(result.tag, 'a');
     assert.equal(result.href, mapped, 'Reuse the host-rewritten static href');

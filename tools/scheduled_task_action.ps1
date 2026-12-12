@@ -1,7 +1,18 @@
+# Pin the file at registration. A later terminal or login can have different overrides.
+function Resolve-ScrollScheduledConfig {
+    param([string]$ConfigPath)
+    if (-not $ConfigPath) { return (Join-Path (Split-Path -Parent $PSScriptRoot) 'config.json') }
+    $file = Get-Item -LiteralPath $ConfigPath -ErrorAction Stop
+    if ($file -isnot [IO.FileInfo]) { throw 'ConfigPath must name an existing file.' }
+    return $file.FullName
+}
+
 # Shared action definition: pythonw starts PowerShell with CREATE_NO_WINDOW.
 function Get-ScrollScheduledLaunch {
-    param([ValidateSet('Intake','Queue','Daily')][string]$Task)
+    param([ValidateSet('Intake','Queue','Daily')][string]$Task, [string]$ConfigPath)
     $root = Split-Path -Parent $PSScriptRoot
+    $file = Resolve-ScrollScheduledConfig $ConfigPath
+    $external = $file -ine (Join-Path $root 'config.json')
     # uv's virtualenv pythonw shim can itself be a console executable. Use the
     # GUI interpreter from the same existing Python installation for this
     # stdlib-only launcher; the PowerShell runners still use the component venv.
@@ -21,9 +32,13 @@ function Get-ScrollScheduledLaunch {
     $runner = Join-Path $PSScriptRoot $(if ($Task -eq 'Daily') { 'run_scroll_daily.ps1' } else { 'run_scroll_background.ps1' })
     $legacyArguments = '-NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -File "' + $runner + '"'
     if ($Task -ne 'Daily') { $legacyArguments += ' -Mode ' + $Task }
+    $arguments = '-X utf8 -I "' + $hiddenRunner + '" --powershell "' + $pwshPath + '" --task ' + $Task
+    if ($external) { $arguments += ' --config "' + $file + '"' }
     @{
         Execute=$pythonw
-        Arguments='-X utf8 -I "' + $hiddenRunner + '" --powershell "' + $pwshPath + '" --task ' + $Task
+        Arguments=$arguments
+        ConfigPath=$file
+        External=$external
         WorkingDirectory=$root
         LegacyExecute=$pwshPath
         LegacyArguments=$legacyArguments
@@ -35,5 +50,5 @@ function Test-ScrollScheduledLaunch {
     if (@($Existing.Actions).Count -ne 1) { return $false }
     $action = $Existing.Actions[0]
     return (($action.Execute -ieq $Launch.Execute -and $action.Arguments -ceq $Launch.Arguments) -or
-            ($action.Execute -ieq $Launch.LegacyExecute -and $action.Arguments -ceq $Launch.LegacyArguments))
+            (-not $Launch.External -and $action.Execute -ieq $Launch.LegacyExecute -and $action.Arguments -ceq $Launch.LegacyArguments))
 }
