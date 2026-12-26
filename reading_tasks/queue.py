@@ -7,6 +7,7 @@ import time
 import uuid
 
 from video_reader.common import ReaderError, digest, read_json
+from video_reader.reading_policy import QUEUE_DELIVERY, QUEUE_PURPOSE, QUEUE_RECORD
 from .store import Store
 
 STATES = ('pending', 'paused', 'done', 'cancelled', 'archived')
@@ -293,6 +294,7 @@ class Queue:
                                 'explicit_task_result' if latest_result and latest_result.get('task_complete') is True else
                                 'manual')
         return {**(self._decorate([item])[0] if include_material else item), 'messages': [json.loads(row[0]) for row in rows], 'note':note,
+                'delivery_guidance':[QUEUE_PURPOSE, QUEUE_DELIVERY, QUEUE_RECORD],
                 'latest_result':latest_result,
                 'followups':followups,
                 'completion_basis':completion_basis,
@@ -343,6 +345,8 @@ class Queue:
     def record_result(self,item_id,payload,*,complete=False,expected_revision=None,run_id=None):
         if not isinstance(payload,dict) or type(complete) is not bool:
             raise ReaderError('Result must be an object; complete must be boolean')
+        if expected_revision is not None:
+            bounded_int(expected_revision, 'expected_revision', 1, 2147483647)
         summary=text_value(payload.get('summary',''),'result summary',1000)
         answer = answer_value(payload['answer'], complete) if 'answer' in payload else None
         paths=payload.get('artifacts', [])

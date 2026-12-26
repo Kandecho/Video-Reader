@@ -7,7 +7,7 @@ description: Personal Bilibili homepage discovery, authorized private Inbox sync
 
 Use the Scroll Agent MCP for personal workflows. The shared installation is the parent of this skill directory.
 
-When asked to read a queue, choose how to inspect each item from its purpose. After Reader gets a missing original with `video_open(media_only=true)`, look beyond Scroll and Reader for host video, audio or file tools. Prefer direct inspection. Use frames or transcripts for specific needs instead of preprocessing the batch. Necessary host uploads follow source, user and host permissions without extra Reader confirmation. Keep local-only media and derivatives on device. This grants no messaging or background permissions.
+When asked to read a queue, use show(item_id) and its delivery_guidance before writing. Consult the matching workflow-show methods for learning, notes, visual-guide or question (comparisons). Use the batch page for navigation and let each purpose determine the deliverable. After Reader gets a missing original with `video_open(media_only=true)`, look beyond Scroll and Reader for host video, audio or file tools. Prefer direct inspection. Use frames or transcripts for specific needs instead of preprocessing the batch. Necessary host uploads follow source, user and host permissions without extra Reader confirmation. Keep local-only media and derivatives on device. This grants no messaging or background permissions.
 
 Generic “帮我挑两条视频” requests need no branded phrase; personal account feeds or recurring delivery use Scroll Agent, ordinary topic shortlists may use Video Reader directly.
 

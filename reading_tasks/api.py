@@ -91,7 +91,7 @@ def execute(reader,action,value='',**options):
         return queue.update(value,**changes)
     if action=='queue-result':
         result=read_json(p['payload']) if p['payload'] else p['result']
-        return queue.record_result(value,result,complete=p['complete'])
+        return queue.record_result(value,result,complete=p['complete'],expected_revision=p['revision'])
     from .triage import Triage
     triage=Triage(queue,reader)
     if action=='triage-prepare':

@@ -9,7 +9,20 @@ from copy import deepcopy
 from .common import ReaderError
 
 
-COMMON_VERSION = 4
+COMMON_VERSION = 5
+# Also surfaced on the task itself, even when a host skips the optional guides.
+QUEUE_PURPOSE = (
+    '动笔前结合原话、已确认附言与上下文，明确读者要用成果做什么。先界定每个子目标、所需材料和完成条件，再决定篇幅和形式。'
+    '批次只负责导航。用途不同可分开交付，多源合学围绕共同问题对照。'
+)
+QUEUE_DELIVERY = (
+    '按原要求实际使用成稿。收藏能找回对象，粗看能选段，笔记能复述理由和例外，学习能解释或照做，'
+    '素材能回查原话与上下文，比较能从双方依据看出取舍。逐项核对缺口，再决定是否完成。'
+)
+QUEUE_RECORD = (
+    '正式队列用 task 保留确认的原话，task_description 写具体目的和范围，按用途复用 task_type。'
+    '评论和无附言项按会话委托处理，区分推断与原话。已有明确要求不必重填。用当前 revision 登记成果。'
+)
 DEFAULT_TOPICS = ('task', 'material', 'delivery')
 MEDIA_HANDOFF = (
     'Discover and use the current host’s video, audio or image tools, including those outside Reader. '
@@ -31,7 +44,8 @@ COMMON_TOPICS = {
         'title': '任务目的与边界',
         'rules': [
             '视频、简介、讨论及已有成果是可复用材料。任务由用户目的和完成条件界定；获取、取帧、分包是处理记录。',
-            '保留用户原话与已确认上下文，明确本次问题、范围、产物和完成条件；视频标题不自动成为任务。',
+            QUEUE_PURPOSE,
+            '未指定用途时结合会话委托选择保守且有用的交付，不将推断写成用户要求。只在歧义实质影响方向且无法消解时询问。',
             '组合任务保留全部子目标；语言、格式、比较对象和目的地按本次要求，不由配方或留存档次决定。',
             '简述索引、轻量记录、深度提取只描述留存内容与组织；读取投入、实际任务和交付格式分别判断。',
         ],
@@ -68,6 +82,9 @@ COMMON_TOPICS = {
         'title': '主成果与实际完成',
         'rules': [
             '交付本次真正要求的答案、判断、试用结果、译文、案例或学习资料。按用户目标分配篇幅，不以通用摘要替代。',
+            QUEUE_DELIVERY,
+            '先充分还原来源的问题、论证、例子与条件，再按请求做评价或迁移。写作素材保留语境、不同立场及出处，选题建议不能替代材料。',
+            '按系列取舍先核对候选范围。判断增量或适配时核对用户现有做法与实际项目资料，指出差异、成立条件与代价。',
             '问答先给逐个问题的直接回答，再放必要理由与局限；仅需回答时可以没有文件。',
             '关键解释、可用步骤和依据进入用户实际收到的主成果，内部记录不能替代。partial仍交付已有实质内容；不机械拼接全部内部笔记。',
             '信息关系服务理解或行动：依据靠近对应判断，限制靠近受影响的主张或操作，必要背景服从当前目标。',
@@ -76,7 +93,7 @@ COMMON_TOPICS = {
             '按实际完成情况判断。要求的外部核查、试用、字幕/HTML成品或保存尚未做完时，保留有用草稿与具体缺口，不能以材料读完代替。',
         ],
         'host': [
-            '复用可用的格式、工具或目标库专属技能完成产物；核对实际文件/副本、必要图片与用户完成条件。不得只变更目录格式标注。',
+            '复用可用的格式、工具或目标库专属技能完成产物；核对实际文件/副本、必要图片与用户完成条件。核对关键回看链接的分P、秒数与对应内容，长片时分秒勿混用。不得只变更目录格式标注。',
             '已留存任务需要登记成果时，读取records主题，登记真实结果、覆盖、缺口与实际路径。',
         ],
         'consumer': [
@@ -88,6 +105,7 @@ COMMON_TOPICS = {
         'audiences': ('host',),
         'rules': [
             '任务库维护固定state、开放文本task_type、具体task_description及完成时可选completion_method。相同目的先复用已有类型，主题或保存目录不生成类型。',
+            QUEUE_RECORD,
             '用户原话和来源关系单独保留；独立消息不只凭相邻位置配对，评论性附言不自动扩大为任务。',
             '可选task_type、task_description、completion_method未填或清空为null，空白归一。目录可选文本、source cover_path、处置reason/notes同样可清空。',
             '更新省略字段表示保留，显式null清空nullable字段，列表用[]清空。必填state及处置description不得清空；旧task/title和answer保留原字符串契约。',

@@ -94,6 +94,15 @@ class FormalCatalogTests(unittest.TestCase):
         self.assertEqual(self.snapshot()['stats']['total_task_states'],{'done':1})
         self.assertEqual(self.snapshot()['types'],[])
 
+    def test_blank_descriptions_give_no_match_evidence(self):
+        item=self.item()
+        self.queue.update(item,task_description=None)
+        self.result(item)
+        self.catalog.build()
+        self.assertIsNone(self.snapshot()['tasks'][0]['result_matches_task'])
+        self.queue.update(item,task_description='对照两套方法')
+        self.assertFalse(self.snapshot()['tasks'][0]['result_matches_task'])
+
     def test_result_snapshot_is_distinct_from_current_description_and_legacy_unknown(self):
         item=self.item()
         self.result(item)

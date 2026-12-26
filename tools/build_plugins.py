@@ -12,7 +12,7 @@ if str(ROOT) not in sys.path:
 from video_reader.reading_policy import READING_POLICY, common_reference
 from reading_tasks.workflows import workflow_list
 
-VERSION = '0.6.3-dev.1'
+VERSION = '0.6.3-dev.2'
 MARKETPLACE = 'video-reader-local'
 CORE_NOTICE = ("For Reader operations use MCP when connected. For CLI access use `video-reader` or the installation's `run.ps1`. "
                "The source root is the parent directory of this `skill` directory.")

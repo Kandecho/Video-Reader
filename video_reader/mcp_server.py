@@ -399,7 +399,7 @@ def video_tasks(action: str, item_id: str = '', parameters_json: str = '{}',
     queue-add/update accept task, task_type, task_description, state and optional
     completion_method through the parameters object. parameters_json is the legacy
     encoded form. Supply one form. queue-first
-    changes priority; queue-result accepts result and complete. See records for the
+    changes priority; queue-result accepts result, complete and optional revision from queue-show to reject stale work. See records for the
     field/settlement contract and docs/tasks.md for payload examples.
     catalog-build/status/update manage the local projection. followup-save/list are
     compatible disposition APIs; save accepts result or payload with description,

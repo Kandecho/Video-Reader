@@ -22,12 +22,12 @@ Reader MCP 提供 `video_tasks(action, item_id, parameters={...})`。action 使�
 |---|---|
 | 按指定目的复用工作流 | workflow-show；item_id为question／learning／verification／trial／translation／ideas／case；workflow-list查索引 |
 | 查待办或全部 | queue-list；`{"state":"all"}` |
-| 查任务、附言和结果 | queue-show；item_id=q_... |
+| 查任务、附言和结果 | queue-show；item_id=q_...，delivery_guidance 提供来自共同契约的用途、交付和登记要点 |
 | 手动入队 | queue-add；item_id 为 BV、视频链接或绝对本地文件路径，task/title及task_type/task_description可选 |
 | 调整与置顶 | queue-update / queue-first；state、priority、task、task_type、task_description、completion_method、reason、revision；核心字段可由payload维护 |
 | 复用任务类型 | queue-list返回task_types，包含当前任务库已用及历史名称；同一目的优先沿用，类型不是固定枚举 |
 | 操作历史 | queue-history；item_id 可省，limit/cursor 续读 |
-| 保存任务产物 | queue-result；result 含 summary、artifacts 路径列表、task_scope 和覆盖说明；complete=true 才明确完成 |
+| 保存任务产物 | queue-result；result 含 summary、artifacts 路径列表、task_scope 和覆盖说明；complete=true 才明确完成。传 revision（CLI --revision）核对写作所据版本，变化时重新核对要求再登记 |
 | 粗读与分流 | triage-prepare/material/content/submit/show/history；见[参考](triage.md) |
 | 显式批读 | batch-start/next/status/retry；见[参考](scroll-batch.md) |
 | 查历史产物与正文 | queue-search；query/limit/cursor，见[材料回查](content-index.md) |

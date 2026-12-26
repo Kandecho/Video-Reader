@@ -329,7 +329,8 @@ class Catalog:
                 if any(artifact['path'] == preferred for result in projected for artifact in result['artifacts']):
                     item['primary_artifact_path'] = preferred
             item['result_matches_task'] = (latest.get('task_description') == task.get('task_description')
-                                           if 'task_description' in latest else None)
+                                           if 'task_description' in latest and
+                                           (latest['task_description'] or task.get('task_description')) else None)
             all_tasks.append(item)
             if not results:
                 item['preview_url'] = self._preview(source, annotation, [])

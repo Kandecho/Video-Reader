@@ -54,6 +54,23 @@ class IndependentTasks(unittest.TestCase):
         self.assertEqual(again.scope,library)
         self.assertEqual(again.show(item['id'])['state'],'pending')
 
+    def test_guidance_and_result_use_current_request(self):
+        item=self.queue.enqueue(URL)['item']
+        shown=execute(self.reader,'queue-show',item['id'])
+        rules=execute(self.reader,'workflow-show','common')['common']['topics']
+        self.assertIn(shown['delivery_guidance'][0],rules[0]['rules'])
+        self.assertIn(shown['delivery_guidance'][1],rules[-1]['rules'])
+        self.assertIsNone(shown['task_description'])
+        updated=self.queue.update(item['id'],task='解释变化原因')
+        options=dict(result={'summary':'原因','answer':{'question':'为什么','text':'条件变了'}},complete=True)
+        for revision in (True,shown['revision']):
+            with self.assertRaisesRegex(ReaderError,'revision'):
+                execute(self.reader,'queue-result',item['id'],revision=revision,**options)
+        self.assertIsNone(self.queue.show(item['id'])['latest_result'])
+        saved=execute(self.reader,'queue-result',item['id'],revision=updated['revision'],**options)
+        self.assertEqual(saved['latest_result']['task_request'],'解释变化原因')
+        self.assertEqual(saved['state'],'done')
+
     def test_typed_original_notes_and_artifact_result_are_queryable(self):
         item=self.queue.enqueue(URL,'想法有意思')['item']
         with self.queue.store.connect() as db:
