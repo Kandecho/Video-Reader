@@ -118,9 +118,13 @@ class MediaTests(unittest.TestCase):
         self.reader = Reader(self.config)
 
     def test_acquire_then_text_then_images_same_session(self):
+        from video_reader.reading_policy import MEDIA_HANDOFF
         with patch.object(self.reader, 'read', side_effect=AssertionError):
             original = self.reader.open(str(self.video), media_only=True)
             sid = original['session_id']
+            self.assertFalse(original['observed'])
+            self.assertEqual(original['next_action'], MEDIA_HANDOFF)
+            self.assertEqual(self.reader.media(sid, mode='original')['next_action'], MEDIA_HANDOFF)
             self.assertFalse(self.reader.load(sid)['reads'])
             self.assertFalse(self.reader.load(sid)['speech'])
             text = self.reader.open(str(self.video), text_only=True)

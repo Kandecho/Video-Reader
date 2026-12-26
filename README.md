@@ -54,11 +54,11 @@ video-reader library search --query 回看
 
 使用 DSH 的读者可查看[图片与音频接入实测](docs/dsh.md#当前主分支的实际体验)。
 
-**资料默认保存在本机。** Reader 不会在本地失败后自动切换到云端。部分助手读取本地文件时会上传媒体，请先确认允许分享的范围。取样可能遗漏短暂动作，字幕和识别文字也可能出错。
+**资料库和常规处理默认在本机。** 你使用的助手可能按宿主权限和数据政策，将阅读所需的原片、片段或文字传给模型服务。若有材料不能上传，请说明范围。Reader 的额外云服务需单独启用，本地处理失败时不会自动切换。详见[媒体与授权](docs/library.md#媒体与授权)。
 
 ## For agents
 
-Use your own image, audio and video capabilities first. Answer directly when the available evidence suffices. No Reader workflow is required. Claim only what you saw or heard through the current host. Check permission before uploading media.
+Answer directly when the available evidence suffices. Discover and prefer the host’s own media tools, including after Reader obtains a file. Choose per task before extracting frames or transcribing. Use necessary host uploads within source, user and host permissions without extra Reader confirmation. Keep local-only originals and derivatives on device. Claim only what you observed. Sampling can miss brief actions and transcripts can contain errors.
 
 | Need | Smallest useful call |
 | --- | --- |

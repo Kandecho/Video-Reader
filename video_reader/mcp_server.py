@@ -72,8 +72,8 @@ def video_open(source: str, subtitles: str | None = None, task: str | None = Non
                strategy: str = 'adaptive', include_danmaku: bool = False,
                wait_seconds: float = 1, media_only: StrictBool = False, text_only: StrictBool = False) -> list[TextContent | ImageContent]:
     """Acquire a URL, Bilibili BV or local file. Use an absolute path for local files because the MCP
-    server may run in a different directory. Use media_only=true for native
-    viewing or listening without initial frames or speech reading. A file path alone proves no observation.
+    server may run in a different directory. Use media_only=true to get the original, then look for
+    host video/audio tools beyond Reader and inspect the relevant interval. A path alone proves no observation.
     text_only=true retrieves existing speech without images or new ASR. The compatibility default samples
     frames and includes available speech. Use it for image/text input. Preserve the returned session_id.
     include_danmaku=True optionally attaches Bilibili audience material on the source playback clock; default False.

@@ -1,13 +1,15 @@
 ---
 name: video-read
-description: Use when you need missing source media, precise frames, original audio, captions, video search, comments, danmaku or a local video library. Read available images, audio and video directly with your own abilities first.
+description: Use for missing media, precise frames, original audio, captions, video search, comments, danmaku or a local video library. Discover and prefer the host's own media capabilities, including after acquiring a source.
 ---
 
 # Video reading
 
 ## Start with what you can see and hear
 
-Use the original attachment, accessible file or existing answer directly when sufficient. Choose the smallest useful input. A screenshot can answer a layout question. Listen to the relevant passage for music or tone. Use moving footage for motion. Check permission before handing a file to a tool that may upload it. Use only modalities the host actually delivers.
+Use an attachment, accessible file or existing answer directly when sufficient. If the input method is unclear, search across the host’s tools for video understanding, audio or multimodal file reading. Do this again when a URL becomes a local file if the file needs a different reader. A screenshot can answer a layout question. Listen for music or tone. Inspect moving footage for timing and motion. Report only what the host actually delivered.
+
+Use necessary host uploads when source, user and host permissions allow. No extra Reader confirmation is needed. For strictly local work keep clips, images, sound and transcripts on device too. If the host cannot inspect them locally, use permitted local processing and state the limitation. Separate cloud services require opt-in.
 
 - Missing a source such as a Bilibili BV or YouTube URL? Get the original with `video_open(media_only=true)`. Reuse its session. Use `video_media` for an interval, audio, or an incompatible codec. Convert only when necessary.
 - Need a still? Use `video_read(timestamps=...)` and inspect the image. Need original sound? Use `video_media(mode="audio", inline_audio=true)` in an audio-capable host, up to 60 seconds per call. A path or missing audio block cannot establish silence.

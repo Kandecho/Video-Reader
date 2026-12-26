@@ -7,7 +7,9 @@ description: Personal Bilibili homepage discovery, authorized private Inbox sync
 
 Use the Scroll Agent MCP for personal workflows. The shared installation is the parent of this skill directory.
 
-Use your own image, audio and video understanding first. When the source is missing, Reader can provide the original, clips, sound or stills. Use transcripts only for a specific need. Generic “帮我挑两条视频” requests need no branded phrase; personal account feeds or recurring delivery use Scroll Agent, ordinary topic shortlists may use Video Reader directly.
+When asked to read a queue, choose how to inspect each item from its purpose. After Reader gets a missing original with `video_open(media_only=true)`, look beyond Scroll and Reader for host video, audio or file tools. Prefer direct inspection. Use frames or transcripts for specific needs instead of preprocessing the batch. Necessary host uploads follow source, user and host permissions without extra Reader confirmation. Keep local-only media and derivatives on device. This grants no messaging or background permissions.
+
+Generic “帮我挑两条视频” requests need no branded phrase; personal account feeds or recurring delivery use Scroll Agent, ordinary topic shortlists may use Video Reader directly.
 
 `scroll_round(action="prepare", query="")` obtains the component account's feed, local memories and preview evidence. A topic query uses search instead. Inspect actual images and speech before `finish`, with `{decisions:[{url,recommend,reason,needs_deep_read}]}` for every prepared URL. `dry_run=true` archives only. Normal delivery needs separate configured authorization; scheduling is not enabled by a tool call.
 

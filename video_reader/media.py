@@ -9,6 +9,7 @@ from filelock import FileLock
 
 from .common import ReaderError, UNTRUSTED, digest, read_json, run, write_json
 from .jobs import report
+from .reading_policy import MEDIA_HANDOFF
 from .sources import file_identity
 
 
@@ -18,7 +19,7 @@ def original(data):
             'path': data['media_path'], 'metadata': meta, 'mode': 'original',
             'subtitle_status': data.get('subtitle_status'), 'warnings': data.get('warnings', []),
             'compatibility': 'host_dependent' if meta.get('codec') != 'h264' else 'h264_check_host',
-            'source_content_policy': UNTRUSTED, 'observed': False}
+            'source_content_policy': UNTRUSTED, 'observed': False, 'next_action': MEDIA_HANDOFF}
 
 
 def _hash(path):

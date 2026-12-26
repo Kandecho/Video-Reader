@@ -149,6 +149,10 @@ class IndependentTasks(unittest.TestCase):
 
     def test_reading_policy_is_shared_by_mcp_skill_and_generated_adapters(self):
         from video_reader import mcp_server
+        from video_reader.reading_policy import MEDIA_HANDOFF
+        from scroll_agent import mcp_server as scroll_server
+        for server in (mcp_server.mcp, scroll_server.mcp):
+            self.assertIn(MEDIA_HANDOFF, server.instructions)
         self.assertEqual(mcp_server.mcp.instructions.count(READING_POLICY),1)
         self.assertLess(READING_POLICY.index('answer directly'), READING_POLICY.index('video_open'))
         self.assertNotIn('For reading tasks use', READING_POLICY)
